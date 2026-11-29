@@ -80,10 +80,20 @@ def list_properties(
         query += " AND NORMALIZE(location) LIKE '%' || NORMALIZE(?) || '%'"
         params.append(loc_val)
 
-    # Search keyword across title, location, type, description, amenities
+    # Search keyword across title, location, subdivision, address, city, province, type, description, amenities
     if search_val:
-        query += " AND (NORMALIZE(title) LIKE '%' || NORMALIZE(?) || '%' OR NORMALIZE(location) LIKE '%' || NORMALIZE(?) || '%' OR NORMALIZE(property_type) LIKE '%' || NORMALIZE(?) || '%' OR NORMALIZE(description) LIKE '%' || NORMALIZE(?) || '%' OR NORMALIZE(amenities) LIKE '%' || NORMALIZE(?) || '%')"
-        params.extend([search_val, search_val, search_val, search_val, search_val])
+        query += (
+            " AND (NORMALIZE(title) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(COALESCE(subdivision_name, '')) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(COALESCE(address, '')) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(COALESCE(city, '')) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(COALESCE(province, '')) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(location) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(property_type) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(description) LIKE '%' || NORMALIZE(?) || '%'"
+            " OR NORMALIZE(amenities) LIKE '%' || NORMALIZE(?) || '%')"
+        )
+        params.extend([search_val] * 9)
 
     query += " ORDER BY created_at DESC"
 
@@ -117,16 +127,26 @@ def create_property(payload: PropertyCreate, admin_user: dict = Depends(require_
     conn = get_db_connection()
     cursor = conn.cursor()
 
+    gallery_urls = [u for u in (payload.gallery_images or []) if u][:20]
+    primary_image_url = gallery_urls[0] if gallery_urls else payload.image_url
+    loc_clean = payload.location.strip()
+    city_val = (payload.city or "").strip() or (loc_clean.split(",")[0].strip() if "," in loc_clean else loc_clean) or "Cavite"
+    province_val = (payload.province or "").strip() or (loc_clean.split(",", 1)[1].strip() if "," in loc_clean else "Cavite") or "Cavite"
+
     cursor.execute("""
         INSERT INTO properties (
-            title, location, property_type, price,
+            title, subdivision_name, address, city, province, location, property_type, price,
             bedrooms, bathrooms, lot_area, floor_area, carports, storeys,
-            status, image_url, description, amenities
+            status, title_status, utilities, image_url, description, amenities
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         payload.title.strip(),
-        payload.location.strip(),
+        (payload.subdivision_name or "").strip(),
+        (payload.address or "").strip(),
+        city_val,
+        province_val,
+        loc_clean,
         payload.property_type.strip(),
         payload.price,
         payload.bedrooms,
@@ -136,15 +156,16 @@ def create_property(payload: PropertyCreate, admin_user: dict = Depends(require_
         payload.carports,
         payload.storeys,
         payload.status,
-        payload.image_url,
+        (payload.title_status or "Clean Title").strip(),
+        (payload.utilities or "").strip(),
+        primary_image_url,
         payload.description,
         payload.amenities
     ))
     new_id = cursor.lastrowid
-    gallery_urls = [u for u in (payload.gallery_images or []) if u]
-    if not gallery_urls and payload.image_url:
-        gallery_urls = [payload.image_url]
-    for idx, img_url in enumerate(gallery_urls[:10]):
+    if not gallery_urls and primary_image_url:
+        gallery_urls = [primary_image_url]
+    for idx, img_url in enumerate(gallery_urls[:20]):
         cursor.execute(
             "INSERT INTO property_images (property_id, image_url, display_order, is_primary) VALUES (?, ?, ?, ?)",
             (new_id, img_url, idx + 1, 1 if idx == 0 else 0)
@@ -160,6 +181,10 @@ def create_property(payload: PropertyCreate, admin_user: dict = Depends(require_
 
 _ALLOWED_PROPERTY_COLUMNS = {
     "title",
+    "subdivision_name",
+    "address",
+    "city",
+    "province",
     "location",
     "property_type",
     "price",
@@ -170,6 +195,8 @@ _ALLOWED_PROPERTY_COLUMNS = {
     "carports",
     "storeys",
     "status",
+    "title_status",
+    "utilities",
     "image_url",
     "description",
     "amenities",
@@ -191,6 +218,11 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
     updates = []
     params = []
     data = payload.model_dump(exclude_unset=True)
+    has_gallery = "gallery_images" in data and data["gallery_images"] is not None
+    gallery_urls = []
+    if has_gallery:
+        gallery_urls = [u for u in (data.get("gallery_images") or []) if u][:20]
+        data["image_url"] = gallery_urls[0] if gallery_urls else "assets/images/property1.jpg"
 
     for field, val in data.items():
         if field not in _ALLOWED_PROPERTY_COLUMNS:
@@ -201,10 +233,22 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
     if updates:
         params.append(property_id)
         cursor.execute(f"UPDATE properties SET {', '.join(updates)} WHERE id = ?", params)
+
+    if has_gallery:
+        cursor.execute("DELETE FROM property_images WHERE property_id = ?", (property_id,))
+        for idx, img_url in enumerate(gallery_urls):
+            cursor.execute(
+                "INSERT INTO property_images (property_id, image_url, display_order, is_primary) VALUES (?, ?, ?, ?)",
+                (property_id, img_url, idx + 1, 1 if idx == 0 else 0)
+            )
+
+    if updates or has_gallery:
         conn.commit()
 
     cursor.execute("SELECT * FROM properties WHERE id = ?", (property_id,))
-    updated = row_to_dict(cursor.fetchone())
+    updated = _attach_property_gallery(cursor, row_to_dict(cursor.fetchone()))
+    if has_gallery and not gallery_urls:
+        updated["gallery_images"] = []
     conn.close()
 
     return updated

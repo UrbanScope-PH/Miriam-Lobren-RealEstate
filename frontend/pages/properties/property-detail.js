@@ -229,6 +229,21 @@ function updatePropertyInquiryButton(property) {
     }
 }
 
+const STALE_LEGACY_DETAIL_IMG_RE = /^(\.\.\/)*assets\/images\/liora[2-4]\.jpg$/i;
+
+function getStaticSlugKey() {
+    const fileSlug = window.location.pathname.split('/').pop().replace(/\.html$/i, '').toLowerCase();
+    if (!fileSlug || fileSlug === 'property-detail') return '';
+    if (fileSlug.includes('suerte')) return 'suerte';
+    if (fileSlug.includes('kathleen')) return 'kathleen';
+    if (fileSlug.includes('liora')) return 'liora';
+    if (fileSlug.includes('airmen')) return 'airmen';
+    if (fileSlug.includes('benecia')) return 'benecia';
+    if (fileSlug.includes('amore')) return 'amore';
+    if (fileSlug.includes('midori')) return 'midori';
+    return fileSlug;
+}
+
 async function loadStaticPropertyAvailability() {
     if (typeof apiGetProperties !== 'function') return;
 
@@ -237,12 +252,31 @@ async function loadStaticPropertyAvailability() {
         const pageTitle = document.querySelector('.property-title')?.textContent || '';
         const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
         const normalizedPageTitle = normalizeTitle(pageTitle);
-        const property = Array.isArray(properties) && properties.find(item => {
+        const slugKey = getStaticSlugKey();
+
+        let property = Array.isArray(properties) && properties.find(item => {
             const normalizedTitle = normalizeTitle(item.title || item.propertyName || item.name);
             return normalizedTitle && (normalizedTitle === normalizedPageTitle || normalizedTitle.includes(normalizedPageTitle) || normalizedPageTitle.includes(normalizedTitle));
         });
 
-        if (property) updatePropertyInquiryButton(property);
+        if (!property && slugKey && Array.isArray(properties)) {
+            property = properties.find(item => {
+                const hay = `${item.title || ''} ${item.propertyName || ''} ${item.subdivision_name || ''} ${item.subdivisionName || ''} ${item.image_url || ''}`.toLowerCase();
+                return hay.includes(slugKey);
+            });
+        }
+
+        if (property) {
+            let fullProp = property;
+            if (property.id != null && typeof apiGetPropertyById === 'function') {
+                try {
+                    const fetched = await apiGetPropertyById(property.id);
+                    if (fetched) fullProp = fetched;
+                } catch (_) {}
+            }
+            updatePropertyInquiryButton(fullProp);
+            renderPropertyDetails(fullProp);
+        }
     } catch (err) {
         console.warn('Unable to check property availability:', err);
     }
@@ -285,7 +319,7 @@ function resolveUploadedGalleryImages(property) {
     const seen = new Set();
     const pushUrl = (raw) => {
         const s = String(raw || '').trim();
-        if (!s || seen.has(s)) return;
+        if (!s || STALE_LEGACY_DETAIL_IMG_RE.test(s) || seen.has(s)) return;
         seen.add(s);
         urls.push(s);
     };
@@ -308,13 +342,7 @@ function renderPropertyDetails(property) {
     const statusBadge = document.querySelector('.status-badge');
     const mainImgEl = document.getElementById('mainGalleryImg');
 
-    let cleanTitle = property.title || '';
-    const tCheck = cleanTitle.toLowerCase();
-    if (tCheck.includes('suerte')) cleanTitle = 'Casasuerte';
-    else if (tCheck.includes('kathleen')) cleanTitle = 'Kathleen - Place 5';
-    else if (tCheck.includes('benecia')) cleanTitle = 'Benecia Single-Attached';
-    else if (tCheck.includes('amore')) cleanTitle = 'Amore Classico';
-    else if (tCheck.includes('midori')) cleanTitle = 'Midori Mid-Rise Condo – Zone 1';
+    const cleanTitle = String(property.title || '').trim();
     if (cleanTitle) {
         document.title = `${cleanTitle} | Miriam Lobren · CD Miranda Realty`;
     }
@@ -334,7 +362,7 @@ function renderPropertyDetails(property) {
     }
 
     // Setup dynamic gallery images based on property
-    const tLower = (property.title || '').toLowerCase();
+    const tLower = `${property.title || ''} ${property.subdivision_name || ''} ${property.subdivisionName || ''} ${property.image_url || ''}`.toLowerCase();
     const thumbsContainer = document.querySelector('.thumbnails-row');
     let propImages = [];
 
@@ -432,10 +460,48 @@ function renderPropertyDetails(property) {
         ];
     }
 
-    if (!Array.isArray(window.galleryImages) || window.galleryImages.length <= 1) {
-        galleryImages = propImages.length > 0
-            ? propImages.map(src => _safeDetailImg(src, '../../assets/images/property1.jpg'))
-            : resolveUploadedGalleryImages(property);
+    const rawGalleryList = Array.isArray(property.gallery_images)
+        ? property.gallery_images
+        : (Array.isArray(property.images) ? property.images : []);
+    const cleanGalleryUrls = [];
+    let hasStaleGalleryRows = false;
+    rawGalleryList.forEach(u => {
+        const clean = String(u || '').trim();
+        if (!clean) return;
+        if (STALE_LEGACY_DETAIL_IMG_RE.test(clean)) {
+            hasStaleGalleryRows = true;
+            return;
+        }
+        cleanGalleryUrls.push(clean);
+    });
+    const cleanPrimaryUrl = String(property.image_url || '').trim();
+    const hasCustomPrimary = Boolean(
+        cleanPrimaryUrl
+        && !/^(\.\.\/)*assets\/images\/property[123]\.jpg$/i.test(cleanPrimaryUrl)
+        && !STALE_LEGACY_DETAIL_IMG_RE.test(cleanPrimaryUrl)
+    );
+    const hasDbGallery = cleanGalleryUrls.length >= 2 || (cleanGalleryUrls.length === 1 && !hasStaleGalleryRows);
+
+    if (hasDbGallery) {
+        galleryImages = resolveUploadedGalleryImages({ ...property, gallery_images: cleanGalleryUrls });
+    } else if (propImages.length > 0) {
+        const merged = [];
+        const seenMerged = new Set();
+        const pushMerged = (src) => {
+            const resolved = _safeDetailImg(src, '../../assets/images/property1.jpg');
+            if (!resolved || seenMerged.has(resolved)) return;
+            seenMerged.add(resolved);
+            merged.push(resolved);
+        };
+        if (hasCustomPrimary) pushMerged(cleanPrimaryUrl);
+        propImages.forEach(pushMerged);
+        galleryImages = merged;
+    } else {
+        galleryImages = resolveUploadedGalleryImages({ ...property, gallery_images: cleanGalleryUrls });
+    }
+
+    if (Array.isArray(galleryImages) && galleryImages.length > 0) {
+        window.galleryImages = galleryImages.slice();
         currentSlide = 0;
         if (thumbsContainer) {
             thumbsContainer.innerHTML = galleryImages.map((src, idx) => {
@@ -480,7 +546,7 @@ function renderPropertyDetails(property) {
             <div class="spec-item">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
                 <div class="spec-info">
-                    ${tLower.includes('midori')
+                    ${(tLower.includes('midori') && Number(property.lot_area || 0) <= 0)
                         ? '<strong>2nd Floor</strong><span>Buildings 14–21</span>'
                         : `<strong>${_escDetailHtml(property.lot_area || 0)} sqm</strong><span>Lot Area</span>`}
                 </div>
@@ -495,7 +561,7 @@ function renderPropertyDetails(property) {
             <div class="spec-item">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 3H8L4 7h16l-4-4z"/><circle cx="7.5" cy="15.5" r="1.5"/><circle cx="16.5" cy="15.5" r="1.5"/></svg>
                 <div class="spec-info">
-                    ${tLower.includes('midori')
+                    ${(tLower.includes('midori') && Number(property.carports ?? 0) <= 0)
                         ? '<strong>Inner &amp; End</strong><span>Unit Types</span>'
                         : `<strong>${_escDetailHtml(property.carports !== undefined && property.carports !== null ? property.carports : 1)} Car</strong><span>Garage / Carport</span>`}
                 </div>
@@ -527,6 +593,95 @@ function renderPropertyDetails(property) {
             paragraph.textContent = text;
             aboutBlock.appendChild(paragraph);
         });
+    }
+
+    const detailsSection = document.querySelector('.details-section');
+    const existingOverviewBlock = detailsSection ? detailsSection.querySelector('.detail-overview-block') : null;
+    if (detailsSection) {
+        const overviewItems = [];
+        const subdivisionName = String(property.subdivision_name || property.subdivisionName || '').trim();
+        const completeAddress = String(property.address || '').trim();
+        const cityProvince = [property.city, property.province]
+            .map(v => String(v || '').trim())
+            .filter(Boolean)
+            .join(', ');
+        const storeysCount = Number(property.storeys || 0);
+        const titleStatus = String(property.title_status || property.titleStatus || '').trim();
+        const utilitiesText = String(property.utilities || '').trim();
+
+        if (subdivisionName) {
+            overviewItems.push({
+                label: 'Subdivision / Project',
+                value: subdivisionName,
+                icon: '<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/>'
+            });
+        }
+        if (completeAddress) {
+            overviewItems.push({
+                label: 'Complete Address',
+                value: completeAddress,
+                icon: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'
+            });
+        }
+        if (cityProvince) {
+            overviewItems.push({
+                label: 'City & Province',
+                value: cityProvince,
+                icon: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'
+            });
+        }
+        if (storeysCount > 0) {
+            overviewItems.push({
+                label: 'Storeys',
+                value: `${storeysCount} ${storeysCount === 1 ? 'Storey' : 'Storeys'}`,
+                icon: '<path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h6M9 13h6M9 17h6"/>'
+            });
+        }
+        if (titleStatus) {
+            overviewItems.push({
+                label: 'Title / Ownership Status',
+                value: titleStatus,
+                icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/>'
+            });
+        }
+        if (utilitiesText) {
+            overviewItems.push({
+                label: 'Utilities & Connectivity',
+                value: utilitiesText,
+                icon: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
+            });
+        }
+
+        if (overviewItems.length === 0) {
+            if (existingOverviewBlock) existingOverviewBlock.remove();
+        } else {
+            const overviewBlock = existingOverviewBlock || document.createElement('div');
+            overviewBlock.className = 'detail-block detail-overview-block';
+            overviewBlock.innerHTML = `
+                <h2>Property Specifications &amp; Legal</h2>
+                <div class="detail-info-grid">
+                    ${overviewItems.map((item) => `
+                        <div class="detail-info-item">
+                            <div class="detail-info-icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>
+                            </div>
+                            <div class="detail-info-copy">
+                                <span class="detail-info-label">${_escDetailHtml(item.label)}</span>
+                                <strong class="detail-info-value">${_escDetailHtml(item.value)}</strong>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            if (!existingOverviewBlock) {
+                const amenitiesBlock = detailsSection.querySelector('.amenities-grid')?.closest('.detail-block') || null;
+                if (amenitiesBlock) {
+                    detailsSection.insertBefore(overviewBlock, amenitiesBlock);
+                } else {
+                    detailsSection.appendChild(overviewBlock);
+                }
+            }
+        }
     }
 
     const amenitiesGrid = document.querySelector('.amenities-grid');

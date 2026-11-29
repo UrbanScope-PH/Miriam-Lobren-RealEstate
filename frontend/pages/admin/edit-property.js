@@ -15,6 +15,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     const sidebarBackdrop = document.getElementById("sidebarBackdrop");
     const imageInput = document.getElementById("property-images");
     const currentImageContainer = document.querySelector(".current-image");
+    const uploadArea = document.querySelector(".upload-area");
+    const statusBadge = document.getElementById("editImageStatus") || document.querySelector(".image-status");
+
+    const gallery = (window.UrbanPropertyGallery && typeof window.UrbanPropertyGallery.create === "function")
+        ? window.UrbanPropertyGallery.create({
+            container: currentImageContainer,
+            fileInput: imageInput,
+            uploadArea: uploadArea,
+            statusBadge: statusBadge
+        })
+        : null;
+
+    if (form && window.UrbanAdminSelect && typeof window.UrbanAdminSelect.enhanceAll === "function") {
+        window.UrbanAdminSelect.enhanceAll(form, {
+            "property-type": "type",
+            status: "status",
+            "title-status": "title"
+        });
+    }
 
     const propertyId = new URLSearchParams(window.location.search).get("id");
 
@@ -39,7 +58,50 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function setFieldValue(id, value) {
         const field = getField(id);
-        if (field) field.value = value ?? "";
+        if (!field) return;
+        field.value = value ?? "";
+        if (field.tagName === "SELECT" && window.UrbanAdminSelect && typeof window.UrbanAdminSelect.sync === "function") {
+            window.UrbanAdminSelect.sync(field);
+        }
+    }
+
+    function setSelectOrAppendOption(id, value) {
+        const select = getField(id);
+        if (!select) return;
+        const target = String(value ?? "").trim();
+        if (!target) return;
+        const match = Array.from(select.options).find(
+            (opt) => opt.value.toLowerCase() === target.toLowerCase()
+        );
+        if (match) {
+            select.value = match.value;
+            if (window.UrbanAdminSelect && typeof window.UrbanAdminSelect.sync === "function") {
+                window.UrbanAdminSelect.sync(select);
+            }
+            return;
+        }
+        const customOpt = document.createElement("option");
+        customOpt.value = target;
+        customOpt.textContent = target;
+        select.appendChild(customOpt);
+        select.value = target;
+        if (window.UrbanAdminSelect && typeof window.UrbanAdminSelect.sync === "function") {
+            window.UrbanAdminSelect.sync(select);
+        }
+    }
+
+    function parseOptionalInt(rawVal, minVal = 0) {
+        const clean = String(rawVal ?? "").trim();
+        if (!clean) return null;
+        const parsed = parseInt(clean, 10);
+        return Number.isFinite(parsed) && parsed >= minVal ? parsed : null;
+    }
+
+    function parseOptionalFloat(rawVal, minVal = 0) {
+        const clean = String(rawVal ?? "").trim();
+        if (!clean) return null;
+        const parsed = parseFloat(clean);
+        return Number.isFinite(parsed) && parsed >= minVal ? parsed : null;
     }
 
     function normalizeStatus(value) {
@@ -52,6 +114,108 @@ document.addEventListener("DOMContentLoaded", async () => {
         return str || "Available";
     }
 
+    const STALE_LEGACY_IMAGE_RE = /^(\.\.\/)*assets\/images\/liora[2-4]\.jpg$/i;
+
+    const CANONICAL_PROPERTY_GALLERIES = {
+        suerte: [
+            "assets/images/casasuerte.jpg",
+            "assets/images/casasuerte-living.jpg",
+            "assets/images/casasuerte-dining.jpg",
+            "assets/images/casasuerte-bedroom1.jpg",
+            "assets/images/casasuerte-bedroom2.jpg",
+            "assets/images/casasuerte-bathroom.jpg",
+            "assets/images/casasuerte-hallway.jpg",
+            "assets/images/casasuerte-service.jpg"
+        ],
+        kathleen: [
+            "assets/images/kathleen-facade.jpg",
+            "assets/images/kathleen-1.jpg",
+            "assets/images/kathleen-2.jpg",
+            "assets/images/kathleen-3.jpg",
+            "assets/images/kathleen-4.jpg",
+            "assets/images/kathleen-5.jpg",
+            "assets/images/kathleen-6.jpg",
+            "assets/images/kathleen-7.jpg",
+            "assets/images/kathleen-8.jpg",
+            "assets/images/kathleen-9.jpg"
+        ],
+        liora: [
+            "assets/images/LioraHomes.jpg",
+            "assets/images/liora-2.jpg",
+            "assets/images/liora-3.jpg",
+            "assets/images/liora-4.jpg",
+            "assets/images/liora-5.jpg",
+            "assets/images/liora-6.jpg",
+            "assets/images/liora-7.jpg",
+            "assets/images/liora-8.jpg",
+            "assets/images/liora-9.jpg",
+            "assets/images/liora-10.jpg",
+            "assets/images/liora-11.jpg",
+            "assets/images/liora-12.jpg"
+        ],
+        airmen: [
+            "assets/images/AirmenTriplex.WEBP"
+        ],
+        benecia: [
+            "assets/images/benecia-facade.jpg",
+            "assets/images/benecia-1.jpg",
+            "assets/images/benecia-2.jpg",
+            "assets/images/benecia-3.jpg",
+            "assets/images/benecia-4.jpg",
+            "assets/images/benecia-5.jpg",
+            "assets/images/benecia-6.jpg",
+            "assets/images/benecia-7.jpg",
+            "assets/images/benecia-8.jpg",
+            "assets/images/benecia-9.jpg",
+            "assets/images/benecia-10.jpg",
+            "assets/images/benecia-11.jpg",
+            "assets/images/benecia-12.jpg",
+            "assets/images/benecia-13.jpg"
+        ],
+        amore: [
+            "assets/images/amore-facade.jpg",
+            "assets/images/amore-livingarea.jpg",
+            "assets/images/amore-dining.jpg",
+            "assets/images/amore-kitchen.jpg",
+            "assets/images/amore-carport.jpg",
+            "assets/images/amore-servicearea.jpg",
+            "assets/images/amore-famcorner.jpg",
+            "assets/images/amore-masterbedroom.jpg",
+            "assets/images/amore-mrbath.jpg",
+            "assets/images/amore-bedroom1.jpg",
+            "assets/images/amore-bedroom2.jpg",
+            "assets/images/amore-3rdfloortoilet.jpg",
+            "assets/images/amore-laundrydeck.jpg"
+        ],
+        midori: [
+            "assets/images/midori-main.webp",
+            "assets/images/midori-living.jpg",
+            "assets/images/midori-living-2.jpg",
+            "assets/images/midori-kitchen.jpg",
+            "assets/images/midori-kitchen-2.jpg",
+            "assets/images/midori-bedroom1.jpg",
+            "assets/images/midori-bedroom1-2.jpg",
+            "assets/images/midori-bedroom1-3.jpg",
+            "assets/images/midori-bedroom2.jpg",
+            "assets/images/midori-bedroom2-2.jpg",
+            "assets/images/midori-bedroom2-3.jpg",
+            "assets/images/midori-toilet.jpg",
+            "assets/images/midori-patio.jpg"
+        ]
+    };
+
+    function getCanonicalGalleryKey(data) {
+        const hay = `${data?.title || ""} ${data?.subdivision_name || data?.subdivisionName || ""} ${data?.image_url || ""}`.toLowerCase();
+        if (hay.includes("suerte")) return "suerte";
+        if (hay.includes("kathleen")) return "kathleen";
+        if (hay.includes("liora")) return "liora";
+        if (hay.includes("airmen")) return "airmen";
+        if (hay.includes("benecia")) return "benecia";
+        if (hay.includes("amore")) return "amore";
+        if (hay.includes("midori")) return "midori";
+        return "";
+    }
+
     function normalizeType(value) {
         const str = String(value ?? "").trim();
         const select = getField("property-type");
@@ -62,6 +226,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return select.options[i].value;
             }
         }
+        if (/single[\s-]*attached/i.test(str)) return "Single Attached";
         if (/house/i.test(str) && /lot/i.test(str)) return "House & Lot";
         if (/townhouse/i.test(str)) return "Townhouse";
         if (/villa/i.test(str)) return "Villa";
@@ -70,82 +235,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (/subdiv/i.test(str)) return "Subdivision";
         if (/triplex/i.test(str)) return "Triplex";
         return str || "Other";
-    }
-
-    const MAX_PROPERTY_IMAGE_BYTES = 5 * 1024 * 1024;
-    const ALLOWED_PROPERTY_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp"]);
-
-    function sanitizeStoredPropertyImage(rawUrl) {
-        const raw = String(rawUrl || "").trim();
-        if (!raw) return "";
-        if (/^https?:\/\//i.test(raw)) return raw;
-        if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(raw)) return raw;
-        const cleaned = raw.replace(/^(\.\.\/)+/, "").replace(/^\/+/, "");
-        if (cleaned.startsWith("assets/images/") && !cleaned.includes("..")) {
-            return "../../" + cleaned;
-        }
-        return "";
-    }
-
-    function detectSafePropertyImageMime(file) {
-        return new Promise((resolve) => {
-            if (!file) return resolve(null);
-            if (file.size > MAX_PROPERTY_IMAGE_BYTES) return resolve(null);
-            if (!file.type || !ALLOWED_PROPERTY_IMAGE_MIMES.has(file.type.toLowerCase())) return resolve(null);
-            const reader = new FileReader();
-            reader.onerror = () => resolve(null);
-            reader.onload = (e) => {
-                const buf = e.target?.result;
-                if (!(buf instanceof ArrayBuffer) || buf.byteLength < 12) return resolve(null);
-                const bytes = new Uint8Array(buf);
-                const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47
-                    && bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A;
-                if (isPng) return resolve("image/png");
-                const isJpeg = bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
-                if (isJpeg) return resolve("image/jpeg");
-                const isWebp = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
-                    && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
-                if (isWebp) return resolve("image/webp");
-                resolve(null);
-            };
-            reader.readAsArrayBuffer(file.slice(0, 16));
-        });
-    }
-
-    function renderCurrentImages(url) {
-        if (!currentImageContainer) return;
-        currentImageContainer.replaceChildren();
-
-        const resolvedSrc = sanitizeStoredPropertyImage(url);
-        if (!resolvedSrc) {
-            const placeholder = document.createElement("div");
-            placeholder.className = "image-placeholder";
-            placeholder.textContent = "No saved image for this property.";
-            currentImageContainer.appendChild(placeholder);
-            return;
-        }
-
-        const wrapper = document.createElement("div");
-        const image = document.createElement("img");
-
-        image.src = resolvedSrc;
-        image.alt = "Current property image";
-        image.loading = "lazy";
-        image.style.maxWidth = "100%";
-        image.style.maxHeight = "240px";
-        image.style.borderRadius = "8px";
-        image.style.objectFit = "cover";
-
-        image.onerror = () => {
-            wrapper.replaceChildren();
-            const placeholder = document.createElement("div");
-            placeholder.className = "image-placeholder";
-            placeholder.textContent = "Image could not be loaded.";
-            wrapper.appendChild(placeholder);
-        };
-
-        wrapper.appendChild(image);
-        currentImageContainer.appendChild(wrapper);
     }
 
     function verifyAdmin() {
@@ -199,101 +288,58 @@ document.addEventListener("DOMContentLoaded", async () => {
             currentProperty = data;
 
             setFieldValue("property-name", data.title || data.propertyName || data.name);
+            setFieldValue("subdivision-name", data.subdivision_name ?? data.subdivisionName ?? "");
             setFieldValue("location", data.location || data.address);
-            setFieldValue("property-type", normalizeType(data.property_type || data.propertyType));
+            setFieldValue("city", data.city ?? "");
+            setFieldValue("province", data.province ?? "");
+            setFieldValue("address", data.address ?? "");
+            setSelectOrAppendOption("property-type", normalizeType(data.property_type || data.propertyType));
             setFieldValue("price", data.price);
-            setFieldValue("status", normalizeStatus(data.status));
-            setFieldValue("lot-area", data.lot_area || data.lotArea);
-            setFieldValue("floor-area", data.floor_area || data.floorArea);
+            setSelectOrAppendOption("status", normalizeStatus(data.status));
+            setFieldValue("bedrooms", data.bedrooms != null ? data.bedrooms : "");
+            setFieldValue("bathrooms", data.bathrooms != null ? data.bathrooms : "");
+            setFieldValue("carports", data.carports != null ? data.carports : "");
+            setFieldValue("storeys", data.storeys != null ? data.storeys : "");
+            setFieldValue("lot-area", (data.lot_area ?? data.lotArea) != null ? (data.lot_area ?? data.lotArea) : "");
+            setFieldValue("floor-area", (data.floor_area ?? data.floorArea) != null ? (data.floor_area ?? data.floorArea) : "");
+            setSelectOrAppendOption("title-status", data.title_status || data.titleStatus || "Clean Title");
+            setFieldValue("utilities", data.utilities ?? "");
+            setFieldValue("amenities", data.amenities ?? "");
             setFieldValue("description", data.description);
 
-            currentImageUrl = data.image_url || "";
-            renderCurrentImages(currentImageUrl);
+            const rawGallery = Array.isArray(data.gallery_images)
+                ? data.gallery_images
+                : (Array.isArray(data.images) ? data.images : []);
+            let hadStaleRows = false;
+            const initialUrls = [];
+            const seenInit = new Set();
+            const pushInitUrl = (u) => {
+                const clean = String(u || "").trim();
+                if (!clean) return;
+                if (STALE_LEGACY_IMAGE_RE.test(clean)) {
+                    hadStaleRows = true;
+                    return;
+                }
+                if (seenInit.has(clean)) return;
+                seenInit.add(clean);
+                initialUrls.push(clean);
+            };
+            if (data.image_url) pushInitUrl(data.image_url);
+            rawGallery.forEach(pushInitUrl);
+
+            const canonicalKey = getCanonicalGalleryKey(data);
+            if (canonicalKey && (rawGallery.length === 0 || (hadStaleRows && initialUrls.length <= 1))) {
+                (CANONICAL_PROPERTY_GALLERIES[canonicalKey] || []).forEach(pushInitUrl);
+            }
+
+            currentImageUrl = initialUrls[0] || "";
+            if (gallery) {
+                gallery.setInitialImages(initialUrls);
+            }
         } finally {
             if (editFormEl) editFormEl.classList.remove("us-form-loading");
         }
     }
-
-    async function readImageFileAsDataUrl(file) {
-        if (!file) return null;
-        const verifiedMime = await detectSafePropertyImageMime(file);
-        if (!verifiedMime) return null;
-        return new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    const maxDim = 1200;
-                    let width = img.width;
-                    let height = img.height;
-                    if (width > maxDim || height > maxDim) {
-                        if (width > height) {
-                            height = Math.round((height * maxDim) / width);
-                            width = maxDim;
-                        } else {
-                            width = Math.round((width * maxDim) / height);
-                            height = maxDim;
-                        }
-                    }
-                    const canvas = document.createElement("canvas");
-                    canvas.width = width;
-                    canvas.height = height;
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(img, 0, 0, width, height);
-                    const outputMime = verifiedMime === "image/png" ? "image/png" : (verifiedMime === "image/webp" ? "image/webp" : "image/jpeg");
-                    resolve(canvas.toDataURL(outputMime, 0.82));
-                };
-                img.onerror = () => resolve(null);
-                img.src = e.target.result;
-            };
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(file);
-        });
-    }
-
-    imageInput?.addEventListener("change", async () => {
-        if (!currentImageContainer) return;
-        const file = imageInput.files?.[0];
-        if (!file) {
-            renderCurrentImages(currentImageUrl);
-            return;
-        }
-
-        const safeMime = await detectSafePropertyImageMime(file);
-        if (!safeMime) {
-            const errMsg = "Please select a valid PNG, JPEG, or WebP image under 5MB.";
-            if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast(errMsg, "warn");
-            } else {
-                alert(errMsg);
-            }
-            imageInput.value = "";
-            renderCurrentImages(currentImageUrl);
-            return;
-        }
-
-        currentImageContainer.replaceChildren();
-        const wrapper = document.createElement("div");
-        const preview = document.createElement("img");
-        preview.alt = "New replacement image preview";
-        preview.src = URL.createObjectURL(file);
-        preview.style.maxWidth = "100%";
-        preview.style.maxHeight = "240px";
-        preview.style.borderRadius = "8px";
-        preview.style.objectFit = "cover";
-
-        preview.onload = () => URL.revokeObjectURL(preview.src);
-        preview.onerror = () => {
-            URL.revokeObjectURL(preview.src);
-            imageInput.value = "";
-            renderCurrentImages(currentImageUrl);
-            if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Selected image could not be decoded safely.", "warn");
-            }
-        };
-        wrapper.appendChild(preview);
-        currentImageContainer.appendChild(wrapper);
-    });
 
     // Handle Form Submission
     form.addEventListener("submit", async (event) => {
@@ -302,8 +348,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!currentProperty) {
             if (typeof window.showFeedbackToast === 'function') {
                 window.showFeedbackToast("Property details have not loaded yet. Please wait.", "info");
-            } else {
-                alert("Property details have not loaded yet. Please wait.");
             }
             return;
         }
@@ -315,62 +359,114 @@ document.addEventListener("DOMContentLoaded", async () => {
         const status = getField("status")?.value || "Available";
 
         if (!title || !location || !propertyType || !status || price < 0) {
+            if (!propertyType) {
+                const trigger = getField("property-type")?._urbanSelectTrigger;
+                if (trigger) {
+                    trigger.classList.add("is-invalid");
+                    trigger.scrollIntoView({ behavior: "smooth", block: "center" });
+                    trigger.focus();
+                }
+            } else if (!status) {
+                const trigger = getField("status")?._urbanSelectTrigger;
+                if (trigger) {
+                    trigger.classList.add("is-invalid");
+                    trigger.scrollIntoView({ behavior: "smooth", block: "center" });
+                    trigger.focus();
+                }
+            }
             if (typeof window.showFeedbackToast === 'function') {
                 window.showFeedbackToast("Please fill in all required fields.", "warn");
-            } else {
-                alert("Please fill in all required fields.");
             }
             return;
         }
 
-        const lotArea = parseFloat(getField("lot-area")?.value) || null;
-        const floorArea = parseFloat(getField("floor-area")?.value) || null;
+        const subdivisionName = getField("subdivision-name")?.value.trim() || "";
+        const rawCity = getField("city")?.value.trim() || "";
+        const rawProvince = getField("province")?.value.trim() || "";
+        const address = getField("address")?.value.trim() || "";
+        const city = rawCity || (location.includes(",") ? location.split(",")[0].trim() : location) || "Cavite";
+        const province = rawProvince || (location.includes(",") ? location.split(",").slice(1).join(",").trim() : "Cavite") || "Cavite";
+
+        const bedrooms = parseOptionalInt(getField("bedrooms")?.value, 0);
+        const bathrooms = parseOptionalInt(getField("bathrooms")?.value, 0);
+        const carports = parseOptionalInt(getField("carports")?.value, 0);
+        const storeys = parseOptionalInt(getField("storeys")?.value, 1);
+        const lotArea = parseOptionalFloat(getField("lot-area")?.value, 0);
+        const floorArea = parseOptionalFloat(getField("floor-area")?.value, 0);
+        const titleStatus = getField("title-status")?.value.trim() || "Clean Title";
+        const utilities = getField("utilities")?.value.trim() || "";
+        const amenities = getField("amenities")?.value.trim() || "";
         const description = getField("description")?.value.trim() || "";
 
         const originalButtonText = saveButton?.textContent || "Save Changes";
         if (saveButton) {
             saveButton.disabled = true;
-            saveButton.textContent = "Saving to Database...";
+            saveButton.textContent = "Preparing Photos...";
         }
 
         try {
-            let imageUrl = currentImageUrl;
-            const selectedFile = imageInput?.files?.[0];
-            if (selectedFile) {
-                const validatedDataUrl = await readImageFileAsDataUrl(selectedFile);
-                if (!validatedDataUrl) {
-                    throw new Error("Replacement image must be a valid PNG, JPEG, or WebP file under 5MB.");
-                }
-                imageUrl = validatedDataUrl;
+            const prepared = gallery
+                ? await gallery.prepareImagesForSave(({ current, total }) => {
+                    if (saveButton) {
+                        saveButton.textContent = total > 0
+                            ? `Uploading photos (${current}/${total})...`
+                            : "Preparing Photos...";
+                    }
+                })
+                : {
+                    image_url: currentImageUrl || "assets/images/property1.jpg",
+                    gallery_images: currentImageUrl ? [currentImageUrl] : []
+                };
+
+            if (saveButton) {
+                saveButton.textContent = "Saving to Database...";
             }
 
             const updates = {
                 title: title,
+                subdivision_name: subdivisionName,
+                address: address,
+                city: city,
+                province: province,
                 location: location,
                 property_type: propertyType,
                 price: price,
                 status: status,
                 lot_area: lotArea,
                 floor_area: floorArea,
+                title_status: titleStatus,
+                utilities: utilities,
+                amenities: amenities,
                 description: description,
-                image_url: imageUrl || currentImageUrl || "assets/images/property1.jpg"
+                image_url: prepared.image_url || "assets/images/property1.jpg",
+                gallery_images: Array.isArray(prepared.gallery_images) ? prepared.gallery_images : []
             };
+            if (bedrooms !== null) updates.bedrooms = bedrooms;
+            if (bathrooms !== null) updates.bathrooms = bathrooms;
+            if (carports !== null) updates.carports = carports;
+            if (storeys !== null) updates.storeys = storeys;
 
             let updatedRecord = null;
             if (typeof apiUpdateProperty === "function") {
                 updatedRecord = await apiUpdateProperty(propertyId, updates);
+                if (!updatedRecord) {
+                    throw new Error(window.__urbanLastPropertyError || "Failed to save property updates. Please check your admin session.");
+                }
             }
 
-            // Sync localStorage caches
+            // Sync localStorage caches when offline
             try {
-                let props = JSON.parse(localStorage.getItem("properties") || "[]");
-                props = props.map((p) => {
-                    if (String(p.id) === String(propertyId)) {
-                        return { ...p, ...updates, name: title, type: propertyType };
-                    }
-                    return p;
+                ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach((cacheKey) => {
+                    let props = JSON.parse(localStorage.getItem(cacheKey) || "[]");
+                    if (!Array.isArray(props) || props.length === 0) return;
+                    props = props.map((p) => {
+                        if (String(p.id) === String(propertyId)) {
+                            return { ...p, ...updates, ...(typeof updatedRecord === "object" && updatedRecord ? updatedRecord : {}), name: title, type: propertyType };
+                        }
+                        return p;
+                    });
+                    localStorage.setItem(cacheKey, JSON.stringify(props));
                 });
-                localStorage.setItem("properties", JSON.stringify(props));
             } catch (e) {}
 
             if (typeof window.showFeedbackToast === 'function') {
@@ -382,9 +478,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         } catch (error) {
             console.error("Error updating property:", error);
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Could not update property: " + error.message, "error");
-            } else {
-                alert("Could not update property: " + error.message);
+                window.showFeedbackToast("Could not update property: " + (error?.message || "Unknown error"), "error");
             }
             if (saveButton) {
                 saveButton.disabled = false;

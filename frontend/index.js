@@ -167,19 +167,14 @@ function normalizeStr(val) {
 }
 
 function formatPropertyTitle(title) {
-    if (!title) return '';
-    const t = String(title).toLowerCase();
-    if (t.includes('suerte')) return 'Casasuerte';
-    if (t.includes('kathleen')) return 'Kathleen - Place 5';
-    if (t.includes('liora')) return 'Liora Homes';
-    if (t.includes('airmen')) return "Airmen's Village Triplex";
-    if (t.includes('benecia')) return "Benecia Single-Attached";
-    if (t.includes('amore')) return "Amore Classico";
-    if (t.includes('midori')) return "Midori Mid-Rise Condo – Zone 1";
-    return title;
+    return String(title || '').trim();
 }
 
 function resolveCardImage(url, item) {
+    const raw = String(url || '').trim();
+    if (raw && !/^(\.\.\/)*assets\/images\/property[123]\.jpg$/i.test(raw) && !/^(\.\.\/)*assets\/images\/liora[2-4]\.jpg$/i.test(raw)) {
+        return _safeImgUrl(raw, 'assets/images/casasuerte.jpg');
+    }
     if (item) {
         const t = (item.title || item.propertyName || item.name || '').toLowerCase();
         if (t.includes('suerte')) return 'assets/images/casasuerte.jpg';
@@ -194,7 +189,10 @@ function resolveCardImage(url, item) {
 }
 
 function getPropertyDetailUrl(item) {
-    const title = (item.title || item.propertyName || '').toLowerCase();
+    if (!item?._isOfflineFallback && item?.id != null && /^\d+$/.test(String(item.id).trim())) {
+        return `pages/properties/property-detail.html?id=${encodeURIComponent(String(item.id).trim())}`;
+    }
+    const title = (item?.title || item?.propertyName || '').toLowerCase();
     if (title.includes('liora')) return 'pages/properties/Liora.html';
     if (title.includes('airmen')) return 'pages/properties/Airmen.html';
     if (title.includes('suerte')) return 'pages/properties/casasuerte.html';
@@ -202,28 +200,29 @@ function getPropertyDetailUrl(item) {
     if (title.includes('benecia')) return 'pages/properties/benecia.html';
     if (title.includes('amore')) return 'pages/properties/amore-classico.html';
     if (title.includes('midori')) return 'pages/properties/midori.html';
-    return `pages/properties/property-detail.html?id=${encodeURIComponent(String(item.id ?? ''))}`;
+    return `pages/properties/property-detail.html?id=${encodeURIComponent(String(item?.id ?? ''))}`;
 }
 
 function getPropertyPricingMeta(item) {
-    const t = (item.title || item.propertyName || '').toLowerCase();
-    if (t.includes('suerte')) {
+    const priceNum = Number(item?.price || 0);
+    const t = `${item?.title || ''} ${item?.propertyName || ''} ${item?.image_url || ''}`.toLowerCase();
+    if (t.includes('suerte') && priceNum === 2500000) {
         return { priceDisplay: '₱2.50M - ₱3.00M' };
-    } else if (t.includes('kathleen')) {
+    } else if (t.includes('kathleen') && priceNum === 6200000) {
         return { priceDisplay: '₱6.20M - ₱9.00M' };
-    } else if (t.includes('liora')) {
+    } else if (t.includes('liora') && priceNum === 2462400) {
         return { priceDisplay: '₱2.46M - ₱2.89M' };
-    } else if (t.includes('airmen')) {
+    } else if (t.includes('airmen') && priceNum === 8900000) {
         return { priceDisplay: '₱8.90M - ₱9.03M' };
-    } else if (t.includes('benecia')) {
+    } else if (t.includes('benecia') && priceNum === 9695000) {
         return { priceDisplay: '₱9.695M' };
-    } else if (t.includes('amore')) {
+    } else if (t.includes('amore') && priceNum === 7995000) {
         return { priceDisplay: '₱7.995M' };
-    } else if (t.includes('midori')) {
+    } else if (t.includes('midori') && priceNum === 3140000) {
         return { priceDisplay: '₱3.14M - ₱3.22M' };
     }
     return {
-        priceDisplay: '₱' + Number(item.price || 0).toLocaleString()
+        priceDisplay: '₱' + priceNum.toLocaleString()
     };
 }
 
@@ -665,18 +664,13 @@ function getHomePropertyListSignature(list) {
 
 function mergeWithCanonicalHomeProperties(rawList) {
     if (!Array.isArray(rawList) || rawList.length === 0) {
-        return [...CANONICAL_ACCREDITED_PROPERTIES];
+        return CANONICAL_ACCREDITED_PROPERTIES.map(item => ({ ...item, _isOfflineFallback: true }));
     }
     const activeList = rawList.filter(item => !isDeprecatedHomeDemoItem(item));
     if (activeList.length === 0) {
-        return [...CANONICAL_ACCREDITED_PROPERTIES];
+        return CANONICAL_ACCREDITED_PROPERTIES.map(item => ({ ...item, _isOfflineFallback: true }));
     }
-    const presentKeys = new Set(activeList.map(getAccreditedPropertyKey).filter(Boolean));
-    const missingCanonical = CANONICAL_ACCREDITED_PROPERTIES.filter(item => {
-        const key = getAccreditedPropertyKey(item);
-        return key && !presentKeys.has(key);
-    });
-    return [...activeList, ...missingCanonical];
+    return activeList;
 }
 
 function getInitialCachedHomeProperties() {

@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import { parseJsonBody } from '../lib/email-auth.js';
 import {
+    SUPABASE_URL,
     checkRateLimit,
     getClientIp,
     getServiceRoleKey,
@@ -12,7 +14,24 @@ import {
     verifyLiveAdminSession
 } from '../lib/server-security.js';
 
+const MAX_PROPERTY_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_PROPERTY_GALLERY_COUNT = 20;
+const MAX_DATA_URL_CHARS = Math.ceil((MAX_PROPERTY_IMAGE_BYTES * 4) / 3) + 256;
+
 const ALLOWED_PROPERTY_STATUSES = new Set(['Available', 'Sold', 'Reserved', 'Under Review', 'Pre-Selling', 'Draft', 'Archived']);
+
+function detectBufferImageMime(buf) {
+    if (!buf || buf.length < 12) return null;
+    const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47
+        && buf[4] === 0x0D && buf[5] === 0x0A && buf[6] === 0x1A && buf[7] === 0x0A;
+    if (isPng) return { mime: 'image/png', ext: 'png' };
+    const isJpeg = buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+    if (isJpeg) return { mime: 'image/jpeg', ext: 'jpg' };
+    const isWebp = buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46
+        && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+    if (isWebp) return { mime: 'image/webp', ext: 'webp' };
+    return null;
+}
 
 const CANONICAL_MIDORI_PROPERTY = {
     title: 'Midori Mid-Rise Condo – Zone 1',
@@ -48,16 +67,18 @@ function validatePropertyFields(raw, { requireAll = false } = {}) {
     }
     if (requireAll || raw.city !== undefined) {
         const locFallback = String(out.location || raw.location || '').trim();
-        const derivedCity = String(
-            raw.city || (locFallback.includes(',') ? locFallback.split(',')[0] : locFallback) || 'Cavite'
+        const rawCity = String(raw.city || '').trim();
+        const derivedCity = (
+            rawCity || (locFallback.includes(',') ? locFallback.split(',')[0].trim() : locFallback) || 'Cavite'
         ).trim().slice(0, 100);
         if (derivedCity.length < 1) return { error: 'City must not be empty.' };
         out.city = derivedCity;
     }
     if (requireAll || raw.province !== undefined) {
         const locFallback = String(out.location || raw.location || '').trim();
+        const rawProvince = String(raw.province || '').trim();
         const locSecond = locFallback.includes(',') ? locFallback.split(',').slice(1).join(',').trim() : '';
-        const derivedProvince = String(raw.province || locSecond || 'Cavite').trim().slice(0, 100) || 'Cavite';
+        const derivedProvince = (rawProvince || locSecond || 'Cavite').trim().slice(0, 100) || 'Cavite';
         out.province = derivedProvince;
     }
     if (requireAll || raw.property_type !== undefined) {
@@ -108,13 +129,29 @@ function validatePropertyFields(raw, { requireAll = false } = {}) {
     }
 
     if (raw.image_url !== undefined) {
-        const imgCheck = sanitizeImageUrl(raw.image_url, { maxDataUrlBytes: 3 * 1024 * 1024, defaultValue: 'assets/images/property1.jpg' });
+        const imgCheck = sanitizeImageUrl(raw.image_url, {
+            maxDataUrlBytes: MAX_DATA_URL_CHARS,
+            maxDecodedBytes: MAX_PROPERTY_IMAGE_BYTES,
+            defaultValue: 'assets/images/property1.jpg'
+        });
         if (!imgCheck.ok) return { error: imgCheck.error };
         out.image_url = imgCheck.value;
     } else if (requireAll) {
         out.image_url = 'assets/images/property1.jpg';
     }
 
+    if (raw.subdivision_name !== undefined) {
+        out.subdivision_name = String(raw.subdivision_name || '').trim().slice(0, 160);
+    }
+    if (raw.address !== undefined) {
+        out.address = String(raw.address || '').trim().slice(0, 300);
+    }
+    if (raw.title_status !== undefined) {
+        out.title_status = String(raw.title_status || '').trim().slice(0, 100);
+    }
+    if (raw.utilities !== undefined) {
+        out.utilities = String(raw.utilities || '').trim().slice(0, 300);
+    }
     if (raw.description !== undefined) {
         out.description = String(raw.description || '').trim().slice(0, 5000);
     }
@@ -122,26 +159,32 @@ function validatePropertyFields(raw, { requireAll = false } = {}) {
         out.amenities = String(raw.amenities || '').trim().slice(0, 2000);
     }
 
+    const hasGalleryInput = Array.isArray(raw.gallery_images) || Array.isArray(raw.images);
     const rawGallery = Array.isArray(raw.gallery_images)
         ? raw.gallery_images
         : (Array.isArray(raw.images) ? raw.images : null);
     let galleryImages = [];
     if (rawGallery) {
         const seen = new Set();
-        for (const candidate of rawGallery.slice(0, 10)) {
-            const check = sanitizeImageUrl(candidate, { maxDataUrlBytes: 3 * 1024 * 1024, defaultValue: '' });
+        for (const candidate of rawGallery.slice(0, MAX_PROPERTY_GALLERY_COUNT)) {
+            const check = sanitizeImageUrl(candidate, {
+                maxDataUrlBytes: MAX_DATA_URL_CHARS,
+                maxDecodedBytes: MAX_PROPERTY_IMAGE_BYTES,
+                defaultValue: ''
+            });
             if (!check.ok) return { error: check.error };
             if (check.value && !seen.has(check.value)) {
                 seen.add(check.value);
                 galleryImages.push(check.value);
             }
         }
-        if (out.image_url === undefined && galleryImages.length > 0) {
-            out.image_url = galleryImages[0];
-        }
     }
 
-    return { fields: out, galleryImages };
+    if (hasGalleryInput) {
+        out.image_url = galleryImages.length > 0 ? galleryImages[0] : 'assets/images/property1.jpg';
+    }
+
+    return { fields: out, galleryImages, hasGalleryInput };
 }
 
 async function insertPropertySafe(rawFields) {
@@ -189,7 +232,7 @@ export default async function handler(req, res) {
                 fetch(restUrl('properties', { id: `eq.${id}`, select: '*', limit: '1' }), {
                     headers: serviceHeaders({}, false)
                 }),
-                fetch(restUrl('property_images', { property_id: `eq.${id}`, select: 'image_url,display_order', order: 'display_order.asc' }), {
+                fetch(restUrl('property_images', { property_id: `eq.${id}`, select: 'image_url,display_order', order: 'display_order.asc,id.asc' }), {
                     headers: serviceHeaders({}, false)
                 }).catch(() => null)
             ]);
@@ -225,7 +268,7 @@ export default async function handler(req, res) {
         }
         if (searchFilter) {
             rows = rows.filter((p) =>
-                [p.title, p.location, p.property_type, p.description, p.amenities]
+                [p.title, p.subdivision_name, p.address, p.city, p.province, p.location, p.property_type, p.description, p.amenities]
                     .some((v) => String(v || '').toLowerCase().includes(searchFilter))
             );
         }
@@ -255,16 +298,68 @@ export default async function handler(req, res) {
         );
     }
 
+    const body = await parseJsonBody(req);
+    const action = String(body.action || queryAction || '').trim().toLowerCase();
     const ip = getClientIp(req);
+
+    if (action === 'upload_image') {
+        if (!await checkRateLimit({ key: `props_upload:ip:${ip}`, limit: 80, windowSeconds: 300, blockSeconds: 300 })) {
+            return jsonWithCookies({ success: false, error: 'Too many image uploads. Please slow down.' }, 429, res);
+        }
+
+        const dataUrl = String(body.data_url || body.image || '').trim();
+        const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)$/i);
+        if (!match) {
+            return jsonWithCookies({ success: false, error: 'Only PNG, JPEG, and WebP images are permitted.' }, 400, res);
+        }
+
+        const buf = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+        if (buf.length === 0) {
+            return jsonWithCookies({ success: false, error: 'Image file is empty.' }, 400, res);
+        }
+        if (buf.length > MAX_PROPERTY_IMAGE_BYTES) {
+            return jsonWithCookies({ success: false, error: 'Each photo must be 5 MB or smaller.' }, 400, res);
+        }
+
+        const detected = detectBufferImageMime(buf);
+        if (!detected) {
+            return jsonWithCookies({ success: false, error: 'Uploaded file could not be verified as a valid PNG, JPEG, or WebP image.' }, 400, res);
+        }
+
+        const serviceKey = getServiceRoleKey();
+        const objectPath = `listings/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${detected.ext}`;
+        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/property-images/${objectPath}`, {
+            method: 'POST',
+            headers: {
+                apikey: serviceKey,
+                Authorization: `Bearer ${serviceKey}`,
+                'Content-Type': detected.mime,
+                'x-upsert': 'false',
+                'cache-control': '31536000'
+            },
+            body: buf
+        });
+
+        if (!uploadRes.ok) {
+            const uploadErr = await uploadRes.text().catch(() => '');
+            console.error('[properties/upload_image] Storage upload failed:', uploadRes.status, uploadErr);
+            return jsonWithCookies({ success: false, error: 'Failed to store uploaded property image.' }, 502, res);
+        }
+
+        return jsonWithCookies({
+            success: true,
+            url: `${SUPABASE_URL}/storage/v1/object/public/property-images/${objectPath}`,
+            bytes: buf.length,
+            mime: detected.mime
+        }, 200, res);
+    }
+
     if (!await checkRateLimit({ key: `props_admin:ip:${ip}`, limit: 40, windowSeconds: 300, blockSeconds: 300 })) {
         return jsonWithCookies({ success: false, error: 'Too many requests. Please slow down.' }, 429, res);
     }
 
-    const body = await parseJsonBody(req);
-    const action = String(body.action || queryAction || '').trim().toLowerCase();
-
     if (action === 'sync_accredited') {
-        const listRes = await fetch(restUrl('properties', { select: 'id,title', limit: '200' }), {
+        const listRes = await fetch(restUrl('properties', { select: 'id,title,location,image_url', limit: '200' }), {
             headers: serviceHeaders({}, false)
         });
         if (!listRes.ok) {
@@ -274,7 +369,10 @@ export default async function handler(req, res) {
         const rowsList = Array.isArray(existingRows) ? existingRows : [];
         let createdMidori = null;
 
-        const hasMidori = rowsList.some((p) => String(p?.title || '').toLowerCase().includes('midori'));
+        const hasMidori = rowsList.some((p) => {
+            const hay = `${p?.title || ''} ${p?.location || ''} ${p?.image_url || ''}`.toLowerCase();
+            return hay.includes('midori') || hay.includes('buildings 14');
+        });
         if (!hasMidori) {
             const insertRes = await fetch(restUrl('properties'), {
                 method: 'POST',
@@ -288,22 +386,13 @@ export default async function handler(req, res) {
             createdMidori = Array.isArray(inserted) ? inserted[0] : inserted;
         }
 
-        const oldKathleen = rowsList.find((p) => {
-            const t = String(p?.title || '').toLowerCase();
-            return t.includes('kathleen') && p.title !== 'Kathleen - Place 5';
-        });
-        if (oldKathleen && oldKathleen.id != null) {
-            await fetch(restUrl('properties', { id: `eq.${oldKathleen.id}` }), {
-                method: 'PATCH',
-                headers: serviceHeaders({ Prefer: 'return=minimal' }, true),
-                body: JSON.stringify({ title: 'Kathleen - Place 5' })
-            }).catch(() => {});
-        }
-
         return jsonWithCookies({
             success: true,
             created: Boolean(createdMidori),
-            data: createdMidori || rowsList.find((p) => String(p?.title || '').toLowerCase().includes('midori')) || null
+            data: createdMidori || rowsList.find((p) => {
+                const hay = `${p?.title || ''} ${p?.location || ''} ${p?.image_url || ''}`.toLowerCase();
+                return hay.includes('midori') || hay.includes('buildings 14');
+            }) || null
         }, 200, res);
     }
 
@@ -320,7 +409,8 @@ export default async function handler(req, res) {
             ? galleryImages
             : (createdProp?.image_url ? [createdProp.image_url] : []);
         if (createdProp && createdProp.id != null && imagesToStore.length > 0) {
-            const imageRows = imagesToStore.slice(0, 10).map((url, idx) => ({
+            const limitedImages = imagesToStore.slice(0, MAX_PROPERTY_GALLERY_COUNT);
+            const imageRows = limitedImages.map((url, idx) => ({
                 property_id: createdProp.id,
                 image_url: url,
                 display_order: idx + 1,
@@ -331,7 +421,7 @@ export default async function handler(req, res) {
                 headers: serviceHeaders({ Prefer: 'return=minimal' }, true),
                 body: JSON.stringify(imageRows)
             }).catch(() => {});
-            createdProp.gallery_images = imagesToStore.slice(0, 10);
+            createdProp.gallery_images = limitedImages;
         }
         return jsonWithCookies({ success: true, data: createdProp }, 200, res);
     }
@@ -342,20 +432,74 @@ export default async function handler(req, res) {
     }
 
     if (action === 'update') {
-        const { fields, error } = validatePropertyFields(body.payload || body, { requireAll: false });
+        const { fields, galleryImages, hasGalleryInput, error } = validatePropertyFields(body.payload || body, { requireAll: false });
         if (error) return jsonWithCookies({ success: false, error }, 400, res);
-        if (Object.keys(fields).length === 0) {
+        if (Object.keys(fields).length === 0 && !hasGalleryInput) {
             return jsonWithCookies({ success: false, error: 'No valid property fields supplied.' }, 400, res);
         }
 
-        const r = await fetch(restUrl('properties', { id: `eq.${id}` }), {
-            method: 'PATCH',
-            headers: serviceHeaders({ Prefer: 'return=representation' }, true),
-            body: JSON.stringify(fields)
-        });
-        if (!r.ok) return jsonWithCookies({ success: false, error: 'Failed to update property listing.' }, 502, res);
-        const updated = await r.json().catch(() => []);
-        return jsonWithCookies({ success: true, data: Array.isArray(updated) ? updated[0] : updated }, 200, res);
+        let updatedProp = null;
+        if (Object.keys(fields).length > 0) {
+            const r = await fetch(restUrl('properties', { id: `eq.${id}` }), {
+                method: 'PATCH',
+                headers: serviceHeaders({ Prefer: 'return=representation' }, true),
+                body: JSON.stringify(fields)
+            });
+            if (!r.ok) {
+                const errText = await r.text().catch(() => '');
+                if (/properties_status_check/i.test(errText) || /23514/.test(errText)) {
+                    return jsonWithCookies({
+                        success: false,
+                        error: 'Archiving requires applying database migration 20261129182000_add_archived_property_status.sql in Supabase.'
+                    }, 400, res);
+                }
+                return jsonWithCookies({ success: false, error: 'Failed to update property listing.' }, 502, res);
+            }
+            const updated = await r.json().catch(() => []);
+            updatedProp = Array.isArray(updated) ? updated[0] : updated;
+        } else {
+            const r = await fetch(restUrl('properties', { id: `eq.${id}`, select: '*', limit: '1' }), {
+                headers: serviceHeaders({}, false)
+            });
+            if (!r.ok) return jsonWithCookies({ success: false, error: 'Failed to load property listing.' }, 502, res);
+            const rows = await r.json().catch(() => []);
+            updatedProp = Array.isArray(rows) ? rows[0] : null;
+        }
+
+        if (!updatedProp) {
+            return jsonWithCookies({ success: false, error: 'Property listing not found.' }, 404, res);
+        }
+
+        if (hasGalleryInput) {
+            const limitedImages = galleryImages.slice(0, MAX_PROPERTY_GALLERY_COUNT);
+            const delRes = await fetch(restUrl('property_images', { property_id: `eq.${id}` }), {
+                method: 'DELETE',
+                headers: serviceHeaders({ Prefer: 'return=minimal' }, true)
+            }).catch(() => null);
+            if (delRes && !delRes.ok) {
+                console.warn(`[properties/update] Failed clearing old gallery images for #${id}:`, delRes.status);
+            }
+            if (limitedImages.length > 0) {
+                const imageRows = limitedImages.map((url, idx) => ({
+                    property_id: Number(id),
+                    image_url: url,
+                    display_order: idx + 1,
+                    is_primary: idx === 0
+                }));
+                const insImgsRes = await fetch(restUrl('property_images'), {
+                    method: 'POST',
+                    headers: serviceHeaders({ Prefer: 'return=minimal' }, true),
+                    body: JSON.stringify(imageRows)
+                }).catch(() => null);
+                if (insImgsRes && !insImgsRes.ok) {
+                    console.warn(`[properties/update] Failed inserting gallery images for #${id}:`, insImgsRes.status);
+                }
+            }
+            updatedProp.gallery_images = limitedImages;
+            updatedProp.image_url = limitedImages[0] || updatedProp.image_url || 'assets/images/property1.jpg';
+        }
+
+        return jsonWithCookies({ success: true, data: updatedProp }, 200, res);
     }
 
     if (action === 'archive' || action === 'delete' || action === 'restore' || action === 'unarchive') {
