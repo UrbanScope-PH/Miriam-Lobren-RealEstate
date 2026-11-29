@@ -1857,7 +1857,7 @@ async function _loadDashboardDataInner(options = {}) {
             return String(inquiry.status || "").toLowerCase().includes("completed");
         }).length;
 
-        const totalPropertiesCount = properties.length;
+        const totalPropertiesCount = properties.filter(p => String(p?.status || "").trim().toLowerCase() !== "archived").length;
 
         let totalClientsCount = 0;
         if (kpis && kpis.total_clients != null) {
@@ -1981,8 +1981,9 @@ function applyDashboardPropertyFilters() {
         const loc = String(p.location || "—");
         const idStr = String(p.id ?? "");
         const rawStatus = String(p.status || "Available").trim();
-        const isSold = rawStatus.toLowerCase() === 'sold' || rawStatus.toLowerCase() === 'sold out';
-        const displayStatus = isSold ? 'Sold' : (rawStatus || 'Available');
+        const normStatus = rawStatus.toLowerCase();
+        const isSold = normStatus === 'sold' || normStatus === 'sold out' || normStatus === 'finished project';
+        const displayStatus = isSold ? 'Finished Project' : (rawStatus || 'Available');
 
         const matchesQuery = !q ||
             title.toLowerCase().includes(q) ||
@@ -2032,8 +2033,10 @@ function applyDashboardPropertyFilters() {
         const loc = p.location || "—";
         const price = p.price ? "₱" + Number(p.price).toLocaleString() : "—";
         const rawStatus = (p.status || "Available").trim();
-        const isSold = rawStatus.toLowerCase() === 'sold' || rawStatus.toLowerCase() === 'sold out';
-        const displayStatus = isSold ? 'Sold' : (rawStatus || 'Available');
+        const normStatus = rawStatus.toLowerCase();
+        const isArchived = normStatus === 'archived';
+        const isSold = normStatus === 'sold' || normStatus === 'sold out' || normStatus === 'finished project';
+        const displayStatus = isArchived ? 'Archived' : (isSold ? 'Finished Project' : (rawStatus || 'Available'));
 
         const safeTitle = escapeHTML(title);
         const safeLoc = escapeHTML(loc);
@@ -2052,13 +2055,17 @@ function applyDashboardPropertyFilters() {
             })
             : `<div class="dash-prop-actions"><a href="edit-property.html?id=${safeEncodedId}" class="prop-action-btn prop-action-edit">Edit</a></div>`;
 
+        const rowClass = isArchived ? 'row-archived' : (isSold ? 'row-sold' : '');
+        const badgeClass = isArchived ? 'status-badge-archived' : (isSold ? 'status-badge-sold' : 'status-badge-available');
+        const muted = isArchived || isSold;
+
         return `
-        <tr class="${isSold ? 'row-sold' : ''}">
+        <tr class="${rowClass}">
             <td>
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <img src="${escapeHTML(imgSrc)}" alt="${safeTitle}" style="width:40px; height:40px; border-radius:6px; object-fit:cover; ${isSold ? 'filter:grayscale(1); opacity:0.8;' : ''}" onerror="this.src='../../assets/images/property1.jpg'">
+                    <img src="${escapeHTML(imgSrc)}" alt="${safeTitle}" style="width:40px; height:40px; border-radius:6px; object-fit:cover; ${muted ? 'filter:grayscale(1); opacity:0.8;' : ''}" onerror="this.src='../../assets/images/property1.jpg'">
                     <div>
-                        <strong style="color:${isSold ? 'var(--text-muted)' : 'var(--text-dark)'}; font-size:0.88rem;">${safeTitle}</strong><br>
+                        <strong style="color:${muted ? 'var(--text-muted)' : 'var(--text-dark)'}; font-size:0.88rem;">${safeTitle}</strong><br>
                         <small style="color:var(--text-muted); font-size:0.75rem;">ID #${safeId}</small>
                     </div>
                 </div>
@@ -2067,7 +2074,7 @@ function applyDashboardPropertyFilters() {
             <td><span style="padding:3px 8px; border-radius:4px; background:var(--light-green); color:var(--dark-green); font-size:0.76rem; font-weight:600;">${safeType}</span></td>
             <td style="font-weight:700; color:var(--text-dark); font-size:0.88rem;">${safePrice}</td>
             <td>
-                <span class="status-badge-table ${isSold ? 'status-badge-sold' : 'status-badge-available'}">
+                <span class="status-badge-table ${badgeClass}">
                     ${safeStatus}
                 </span>
             </td>
@@ -2091,9 +2098,14 @@ function applyDashboardPropertyFilters() {
                             window.togglePropertyStatus(ctx.id, ctx.status);
                         }
                     },
-                    onDelete: (ctx) => {
+                    onArchive: (ctx) => {
                         if (typeof window.deletePropertyListing === 'function') {
                             window.deletePropertyListing(ctx.id, ctx.title);
+                        }
+                    },
+                    onRestore: (ctx) => {
+                        if (typeof window.togglePropertyStatus === 'function') {
+                            window.togglePropertyStatus(ctx.id, 'Archived');
                         }
                     }
                 });
@@ -2105,7 +2117,7 @@ function applyDashboardPropertyFilters() {
             const id = btn.getAttribute('data-prop-id');
             if (action === 'toggle' && typeof window.togglePropertyStatus === 'function') {
                 window.togglePropertyStatus(id, btn.getAttribute('data-prop-status') || '');
-            } else if (action === 'delete' && typeof window.deletePropertyListing === 'function') {
+            } else if ((action === 'archive' || action === 'delete') && typeof window.deletePropertyListing === 'function') {
                 window.deletePropertyListing(id, btn.getAttribute('data-prop-title') || '');
             }
         });
@@ -2113,7 +2125,8 @@ function applyDashboardPropertyFilters() {
 }
 
 window.togglePropertyStatus = async function(id, currentStatus) {
-    const isCurrentlySold = (currentStatus || '').toLowerCase() === 'sold' || (currentStatus || '').toLowerCase() === 'sold out';
+    const normStatus = (currentStatus || '').trim().toLowerCase();
+    const isCurrentlySold = normStatus === 'sold' || normStatus === 'sold out' || normStatus === 'finished project';
     const newStatus = isCurrentlySold ? 'Available' : 'Sold';
 
     try {
@@ -2145,44 +2158,38 @@ window.togglePropertyStatus = async function(id, currentStatus) {
 };
 
 window.deletePropertyListing = async function(id, title) {
-    const propTitle = title || 'this property';
-    if (!confirm(`Are you sure you want to permanently delete "${propTitle}"?\n\nThis will remove it from the catalog and database.`)) {
-        return;
-    }
-
     try {
         let success = false;
-        if (typeof apiDeleteProperty === 'function') {
-            success = await apiDeleteProperty(id);
+        if (typeof apiArchiveProperty === 'function') {
+            success = await apiArchiveProperty(id);
         } else {
             ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach(key => {
                 const list = JSON.parse(localStorage.getItem(key) || '[]');
-                const filtered = list.filter(p => String(p.id) !== String(id));
-                localStorage.setItem(key, JSON.stringify(filtered));
+                const idx = list.findIndex(p => String(p.id) === String(id));
+                if (idx !== -1) {
+                    list[idx].status = 'Archived';
+                    localStorage.setItem(key, JSON.stringify(list));
+                }
             });
             success = true;
         }
 
         if (success) {
             cachedDashboardProperties = null;
-        await loadDashboardData({ forceProperties: true });
+            await loadDashboardData({ forceProperties: true });
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Property deleted successfully.", "success");
+                window.showFeedbackToast("Property archived and hidden from the homepage.", "success");
             }
         } else {
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Could not delete property. Please verify your admin session.", "error");
-            } else {
-                alert("Could not delete property. Please verify your admin session.");
+                window.showFeedbackToast("Could not archive property. Please verify your admin session.", "error");
             }
         }
     } catch (err) {
-        console.error("Dashboard delete property error:", err);
-        const errMsg = "Failed to delete property: " + (err.message || "Unknown error");
+        console.error("Dashboard archive property error:", err);
+        const errMsg = "Failed to archive property: " + (err.message || "Unknown error");
         if (typeof window.showFeedbackToast === 'function') {
             window.showFeedbackToast(errMsg, "error");
-        } else {
-            alert(errMsg);
         }
     }
 };

@@ -168,18 +168,25 @@ function selectThumb(index, src) {
     updateGallery();
 }
 
+function isArchivedProperty(property) {
+    const status = String(property?.status || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+    return status === 'archived';
+}
+
 function isSoldOutProperty(property) {
     const status = String(property?.status || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
-    return status === 'sold' || status === 'sold out';
+    return status === 'sold' || status === 'sold out' || status === 'finished project';
 }
 
 function updatePropertyInquiryButton(property) {
     const inquiryBtn = document.querySelector('.submit-inquiry-btn');
     if (!inquiryBtn || !property) return;
+    const archived = isArchivedProperty(property);
     const soldOut = isSoldOutProperty(property);
+    const closedForInquiries = archived || soldOut;
     const statusBadge = document.querySelector('.status-badge');
     if (statusBadge) {
-        statusBadge.textContent = soldOut ? 'Sold Out' : (property.status || 'Available');
+        statusBadge.textContent = archived ? 'Archived' : (soldOut ? 'Finished Project' : (property.status || 'Available'));
         statusBadge.className = `status-badge ${String(property.status || 'Available').trim().toLowerCase() === 'available' ? 'available' : 'sold'}`;
     }
 
@@ -196,13 +203,17 @@ function updatePropertyInquiryButton(property) {
         inquiryDescription.dataset.availableText = inquiryDescription.textContent;
     }
 
-    if (soldOut) {
+    if (closedForInquiries) {
         inquiryBtn.href = '#';
         inquiryBtn.setAttribute('aria-disabled', 'true');
         inquiryBtn.setAttribute('tabindex', '-1');
         inquiryBtn.classList.add('inquiry-closed');
-        if (label) label.textContent = 'Sold Out — Inquiries Closed';
-        if (inquiryDescription) inquiryDescription.textContent = 'This property is sold out and is no longer accepting inquiries.';
+        if (label) label.textContent = archived ? 'Archived — Inquiries Closed' : 'Finished Project — Inquiries Closed';
+        if (inquiryDescription) {
+            inquiryDescription.textContent = archived
+                ? 'This property is archived and is no longer accepting inquiries.'
+                : 'This property is a finished project and is no longer accepting inquiries.';
+        }
         return;
     }
 
@@ -315,8 +326,9 @@ function renderPropertyDetails(property) {
 
     if (statusBadge) {
         statusBadge.hidden = false;
+        const archived = isArchivedProperty(property);
         const soldOut = isSoldOutProperty(property);
-        statusBadge.innerText = soldOut ? 'Sold Out' : (property.status || 'Available');
+        statusBadge.innerText = archived ? 'Archived' : (soldOut ? 'Finished Project' : (property.status || 'Available'));
         const isAvail = String(property.status || 'Available').trim().toLowerCase() === 'available';
         statusBadge.className = 'status-badge ' + (isAvail ? 'available' : 'sold');
     }

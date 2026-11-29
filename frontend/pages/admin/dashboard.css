@@ -18,15 +18,6 @@
     margin-bottom: 18px;
 }
 
-.welcome-eyebrow {
-    display: block;
-    margin-bottom: 3px;
-    color: var(--green);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1.3px;
-}
-
 .welcome-banner h2 {
     color: var(--text-dark);
     font-size: 24px;
@@ -1004,12 +995,6 @@
         margin-bottom: 0;
     }
 
-    .welcome-eyebrow {
-        font-size: 11.5px;
-        letter-spacing: 0.9px;
-        margin-bottom: 3px;
-    }
-
     .welcome-banner h2 {
         font-size: 22px;
         line-height: 1.25;
@@ -1902,9 +1887,15 @@
 }
 
 .status-badge-sold {
-    background: var(--danger-light);
-    color: var(--danger-text);
-    border: 1px solid var(--danger-border);
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+    border: 1px solid var(--status-warning-border);
+}
+
+.status-badge-archived {
+    background: var(--status-neutral-bg);
+    color: var(--status-neutral-text);
+    border: 1px solid var(--status-neutral-border);
 }
 
 .dash-prop-actions {

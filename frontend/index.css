@@ -605,11 +605,11 @@ html.dark-mode .search-select-option.is-selected .search-select-option-sub {
     box-shadow: 0 4px 12px rgba(180, 83, 9, 0.32);
 }
 
-/* Sold Out badge */
+/* Finished Project badge */
 .property-status-badge.badge-sold {
-    background: var(--danger-btn-bg);
+    background: var(--accent-warm-solid);
     color: #ffffff;
-    border: 1px solid rgba(254, 202, 202, 0.45);
+    border: 1px solid rgba(254, 243, 199, 0.45);
 }
 
 /* Greyed-out treatment for Sold property cards */
@@ -806,7 +806,8 @@ html.dark-mode .property-skeleton-card {
     border-color: var(--border-color);
 }
 
-html.dark-mode .property-status-badge.badge-rfo {
+html.dark-mode .property-status-badge.badge-rfo,
+html.dark-mode .property-status-badge.badge-sold {
     background: var(--accent-warm-solid);
     color: #ffffff;
     border-color: var(--accent-warm-border);

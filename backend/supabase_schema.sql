@@ -205,7 +205,7 @@ CREATE TABLE properties (
     floor_area NUMERIC(10, 2) DEFAULT 80.00 CHECK (floor_area >= 0),
     carports INTEGER DEFAULT 1 CHECK (carports >= 0),
     storeys INTEGER DEFAULT 2 CHECK (storeys >= 1),
-    status TEXT DEFAULT 'Available' CHECK (status IN ('Available', 'Reserved', 'Sold', 'Under Review')),
+    status TEXT DEFAULT 'Available' CHECK (status IN ('Available', 'Reserved', 'Sold', 'Under Review', 'Archived')),
     title_status TEXT DEFAULT 'Clean Title',
     utilities TEXT DEFAULT 'Meralco Electric, Maynilad/Deep Well Water, Fiber Ready',
     image_url TEXT,

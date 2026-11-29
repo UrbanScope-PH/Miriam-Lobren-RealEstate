@@ -48,7 +48,7 @@ These patterns were explicitly removed by the user — never add them back:
 ## 3. Established Component & Layout Conventions
 
 ### Back Buttons
-- **Property detail & 7 showcases:** Borderless `24px` left-arrow SVG button in the status row immediately left of the `Available`/`Sold Out` badge on narrower screens, and positioned in the left margin (`left: -44px`) on wide desktop.
+- **Property detail & 7 showcases:** Borderless `24px` left-arrow SVG button in the status row immediately left of the `Available`/`Finished Project` badge on narrower screens, and positioned in the left margin (`left: -44px`) on wide desktop.
 - **Inquiry & Legal pages:** Matching borderless `24px` left-arrow SVG button at top-left.
 - **Auth (`login.html`, `register.html`, `forgot-password.html`):** Inline `18px` SVG arrow next to the back link label (`8px` gap).
 

@@ -2027,7 +2027,8 @@ button,
         border: 1px solid var(--border-color, #d7e3da);
     }
 
-    .mobile-property-card.is-sold .mobile-prop-thumb {
+    .mobile-property-card.is-sold .mobile-prop-thumb,
+    .mobile-property-card.is-archived .mobile-prop-thumb {
         filter: grayscale(1);
         opacity: 0.75;
     }
@@ -2068,8 +2069,13 @@ button,
     }
 
     .mobile-status-chip.is-sold {
-        background: var(--danger-light, #fee2e2);
-        color: var(--danger-text, #b91c1c);
+        background: var(--status-warning-bg, #fef3c7);
+        color: var(--status-warning-text, #b45309);
+    }
+
+    .mobile-status-chip.is-archived {
+        background: var(--status-neutral-bg, #f1f5f9);
+        color: var(--status-neutral-text, #475569);
     }
 
     .mobile-prop-price-row {
@@ -2103,12 +2109,45 @@ button,
         border-top: 1px solid var(--border-subtle, #edf3ee);
     }
 
-    .mobile-prop-actions button {
+    .mobile-prop-actions button:not(.prop-actions-trigger) {
         min-height: 38px;
         padding: 8px 12px;
         border-radius: 10px;
         font-size: 13px;
         font-weight: 700;
+    }
+
+    .mobile-prop-actions.has-dropdown {
+        display: flex;
+        align-items: center;
+    }
+
+    .mobile-prop-actions.has-dropdown .prop-actions-dropdown {
+        width: 100%;
+        display: flex;
+    }
+
+    .mobile-prop-actions.has-dropdown .prop-actions-trigger {
+        width: 100%;
+        min-height: 40px;
+        padding: 9px 14px;
+        justify-content: space-between;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border: 1px solid var(--green-border-soft, #c6decb);
+        background: var(--light-green, #eef5ef);
+        color: var(--green, #2d5c39);
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .mobile-prop-actions.has-dropdown .prop-actions-trigger.is-open,
+    .mobile-prop-actions.has-dropdown .prop-actions-trigger:focus-visible {
+        background: var(--light-green-hover, #e2efe5);
+        border-color: var(--green, #2d5c39);
     }
 
     /* Phase 3: Admin Dashboard Streamlined Order, Compact KPIs & Collapsible Calendar */
@@ -2439,6 +2478,21 @@ button,
         border-top-color: var(--border-subtle, #203327);
     }
 
+    html.dark-mode .mobile-prop-actions.has-dropdown .prop-actions-trigger,
+    html[data-theme="dark"] .mobile-prop-actions.has-dropdown .prop-actions-trigger {
+        background: var(--light-green, #1c3123);
+        color: var(--dark-green, #86efac);
+        border-color: var(--green-border-soft, #2c4a35);
+    }
+
+    html.dark-mode .mobile-prop-actions.has-dropdown .prop-actions-trigger.is-open,
+    html[data-theme="dark"] .mobile-prop-actions.has-dropdown .prop-actions-trigger.is-open,
+    html.dark-mode .mobile-prop-actions.has-dropdown .prop-actions-trigger:focus-visible,
+    html[data-theme="dark"] .mobile-prop-actions.has-dropdown .prop-actions-trigger:focus-visible {
+        background: var(--light-green-hover, #243e2d);
+        border-color: var(--green, #4ade80);
+    }
+
     html.dark-mode .mobile-type-tag,
     html[data-theme="dark"] .mobile-type-tag {
         background: var(--light-green, #1c3123);
@@ -2451,7 +2505,9 @@ button,
     }
 
     html.dark-mode .property-status-badge.badge-rfo,
-    html[data-theme="dark"] .property-status-badge.badge-rfo {
+    html[data-theme="dark"] .property-status-badge.badge-rfo,
+    html.dark-mode .property-status-badge.badge-sold,
+    html[data-theme="dark"] .property-status-badge.badge-sold {
         background: var(--accent-warm-solid, #b45309) !important;
         color: #ffffff !important;
     }

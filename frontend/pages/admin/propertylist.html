@@ -35,7 +35,7 @@
                 </svg>
             </button>
             <a href="dashboard.html" class="brand-badge">
-                <img src="../../assets/images/logo-urban.png" alt="UrbanScope Logo" class="logo-icon">
+                <img src="../../assets/images/logo-urban.svg" alt="UrbanScope Logo" class="logo-icon">
                 <div class="brand-text">
                     <h1>UrbanScope</h1>
                 </div>
@@ -84,7 +84,7 @@
     <aside class="admin-sidebar" id="adminSidebar">
         <div class="sidebar-header">
             <div class="brand-badge">
-                <img src="../../assets/images/logo-urban.png" alt="UrbanScope Logo" class="logo-icon">
+                <img src="../../assets/images/logo-urban.svg" alt="UrbanScope Logo" class="logo-icon">
                 <div class="brand-text">
                     <h1>UrbanScope</h1>
                 </div>
@@ -183,6 +183,7 @@
                     <option value="">All Statuses</option>
                     <option value="Available">Available</option>
                     <option value="Sold">Finished Project</option>
+                    <option value="Archived">Archived</option>
                 </select>
                 <svg class="native-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polyline points="6 9 12 15 18 9"></polyline>
@@ -256,24 +257,30 @@
         </div>
     </main>
 
-    <!-- DELETE CONFIRMATION MODAL -->
+    <!-- ARCHIVE CONFIRMATION MODAL -->
     <div class="delete-modal" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
         <div class="delete-modal-content">
-            <div class="delete-icon">!</div>
-            <h2 id="deleteModalTitle">Delete Property Listing?</h2>
+            <div class="delete-icon archive-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                    <rect x="1" y="3" width="22" height="5"></rect>
+                    <line x1="10" y1="12" x2="14" y2="12"></line>
+                </svg>
+            </div>
+            <h2 id="deleteModalTitle">Archive Property Listing?</h2>
             <p>
-                Are you sure you want to permanently delete
+                Are you sure you want to archive
                 <strong id="propertyToDelete">this property</strong>?
             </p>
-            <span class="delete-warning">
-                This action cannot be undone and will remove it from the public catalog.
+            <span class="delete-warning archive-warning">
+                Archived listings are hidden from the homepage and public inquiries, and can be restored anytime.
             </span>
             <div class="delete-actions">
                 <button type="button" class="cancel-delete" id="cancelDelete">
                     Cancel
                 </button>
-                <button type="button" class="confirm-delete" id="confirmDelete">
-                    Delete Property
+                <button type="button" class="confirm-delete confirm-archive" id="confirmDelete">
+                    Archive Property
                 </button>
             </div>
         </div>

@@ -474,8 +474,11 @@ export default async function handler(req, res) {
             );
             if (matched) {
                 const normStatus = String(matched.status || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-                if (normStatus === 'sold' || normStatus === 'sold out') {
-                    return jsonWithCookies({ success: false, error: 'This property is sold out and is no longer accepting inquiries.' }, 409, res);
+                if (normStatus === 'sold' || normStatus === 'sold out' || normStatus === 'finished project') {
+                    return jsonWithCookies({ success: false, error: 'This property is a finished project and is no longer accepting inquiries.' }, 409, res);
+                }
+                if (normStatus === 'archived') {
+                    return jsonWithCookies({ success: false, error: 'This property is archived and is no longer accepting inquiries.' }, 409, res);
                 }
             }
         }

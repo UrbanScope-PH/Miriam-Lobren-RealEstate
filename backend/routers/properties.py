@@ -210,9 +210,7 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
     return updated
 
 
-@router.delete("/api/properties/{property_id}", tags=["Properties"])
-def delete_property(property_id: int, admin_user: dict = Depends(require_admin)):
-    """Deletes a property listing by ID (strictly admin only)."""
+def _archive_or_restore_property(property_id: int, next_status: str):
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -221,9 +219,30 @@ def delete_property(property_id: int, admin_user: dict = Depends(require_admin))
         conn.close()
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
 
-    cursor.execute("DELETE FROM property_images WHERE property_id = ?", (property_id,))
-    cursor.execute("DELETE FROM properties WHERE id = ?", (property_id,))
+    cursor.execute("UPDATE properties SET status = ? WHERE id = ?", (next_status, property_id))
     conn.commit()
+    cursor.execute("SELECT * FROM properties WHERE id = ?", (property_id,))
+    updated = _attach_property_gallery(cursor, row_to_dict(cursor.fetchone()))
     conn.close()
+    return updated
 
-    return {"success": True, "message": f"Property #{property_id} successfully deleted"}
+
+@router.post("/api/properties/{property_id}/archive", tags=["Properties"])
+def archive_property(property_id: int, admin_user: dict = Depends(require_admin)):
+    """Archives a property listing (hides it from the homepage without deleting it)."""
+    updated = _archive_or_restore_property(property_id, "Archived")
+    return {"success": True, "archived": True, "message": f"Property #{property_id} archived", "data": updated}
+
+
+@router.post("/api/properties/{property_id}/restore", tags=["Properties"])
+def restore_property(property_id: int, admin_user: dict = Depends(require_admin)):
+    """Restores an archived property listing back to Available status."""
+    updated = _archive_or_restore_property(property_id, "Available")
+    return {"success": True, "archived": False, "message": f"Property #{property_id} restored", "data": updated}
+
+
+@router.delete("/api/properties/{property_id}", tags=["Properties"])
+def delete_property(property_id: int, admin_user: dict = Depends(require_admin)):
+    """Archives a property listing by ID (non-destructive; no hard deletion)."""
+    updated = _archive_or_restore_property(property_id, "Archived")
+    return {"success": True, "archived": True, "message": f"Property #{property_id} archived", "data": updated}

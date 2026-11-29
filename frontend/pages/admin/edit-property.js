@@ -47,7 +47,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (/pending/i.test(str) || /review/i.test(str)) return "Under Review";
         if (/avail/i.test(str)) return "Available";
         if (/reserv/i.test(str)) return "Reserved";
-        if (/sold/i.test(str)) return "Sold";
+        if (/archiv/i.test(str)) return "Archived";
+        if (/sold|finished/i.test(str)) return "Sold";
         return str || "Available";
     }
 

@@ -368,7 +368,7 @@ function renderFeaturedGrid(list) {
         const detailUrl = getPropertyDetailUrl(item);
         const specsLot = item.lot_area ? `${item.lot_area} sqm` : (item.floor_area ? `${item.floor_area} sqm` : 'N/A');
         const rawStatus = String(item.status || 'Available').trim().toLowerCase();
-        const isSold = rawStatus === 'sold' || rawStatus === 'sold out';
+        const isSold = rawStatus === 'sold' || rawStatus === 'sold out' || rawStatus === 'finished project';
         const pricing = getPropertyPricingMeta(item);
 
         const displayTitle = formatPropertyTitle(item.title);
@@ -379,7 +379,7 @@ function renderFeaturedGrid(list) {
         const bathLabel = bathCount === 1 ? '1 Bath' : `${bathCount} Baths`;
 
         const badgeHtml = isSold
-            ? `<span class="property-status-badge badge-sold">Sold Out</span>`
+            ? `<span class="property-status-badge badge-sold">Finished Project</span>`
             : '';
         const mobileExtraClass = idx >= 3 ? 'mobile-collapsed-card' : '';
 
@@ -456,6 +456,9 @@ function filterPropertyList(list, category, location, keyword, maxPrice = null) 
     const kw = (keyword || '').trim();
 
     return list.filter(item => {
+        if (String(item?.status || '').trim().toLowerCase() === 'archived') {
+            return false;
+        }
         // 1. Category / Type filter
         if (cat !== 'all') {
             const type = (item.property_type || item.propertyType || '').toLowerCase();

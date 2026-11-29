@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1378 1378" width="1378" height="1378" role="img" aria-label="UrbanScope Logo">
+  <path fill="#376f3d" d="M 748 370 Q 761 363 773 371 L 1243 677 C 1254 684 1254 701 1242 701 L 1031 692 Q 1024 692 1018 688 L 747 509 L 431 705 Q 418 712 416 698 L 414 651 L 347 684 Q 343 686 338 686 L 192 686 C 186 686 186 681 191 678 Z"/>
+  <g fill="#0b2f53">
+    <rect x="668" y="626" width="78.5" height="78.5"/>
+    <rect x="756.5" y="626" width="78.5" height="78.5"/>
+    <rect x="668" y="714" width="78.5" height="78.5"/>
+    <rect x="756.5" y="714" width="78.5" height="78.5"/>
+  </g>
+</svg>

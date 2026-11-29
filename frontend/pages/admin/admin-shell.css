@@ -1518,6 +1518,7 @@ html.dark-mode .status-badge.review,
 html.dark-mode .status-badge.pending,
 html.dark-mode .status-select-pill.review,
 html.dark-mode .status-select-pill.pending,
+html.dark-mode .status-badge-sold,
 html.dark-mode #propertiesTable .status-toggle-btn.btn-make-sold {
     background: var(--status-warning-bg) !important;
     color: var(--status-warning-text) !important;
@@ -1555,12 +1556,18 @@ html.dark-mode .status-badge.cancelled,
 html.dark-mode .status-badge.resubmission,
 html.dark-mode .status-select-pill.cancelled,
 html.dark-mode .status-select-pill.resubmission,
-html.dark-mode .status-badge-sold,
+html.dark-mode #propertiesTable .archive-btn,
 html.dark-mode #propertiesTable .delete-btn,
 html.dark-mode .alert-box.error {
     background: var(--danger-light) !important;
     color: var(--danger-text) !important;
     border-color: var(--danger-border) !important;
+}
+
+html.dark-mode .status-badge-archived {
+    background: var(--status-neutral-bg) !important;
+    color: var(--status-neutral-text) !important;
+    border-color: var(--status-neutral-border) !important;
 }
 
 html.dark-mode .action-view-btn,
@@ -1666,7 +1673,9 @@ html.dark-mode .table-panel tbody tr {
 }
 
 html.dark-mode .table-panel tbody tr.row-sold,
-html.dark-mode #propertiesTable tbody tr.row-sold {
+html.dark-mode .table-panel tbody tr.row-archived,
+html.dark-mode #propertiesTable tbody tr.row-sold,
+html.dark-mode #propertiesTable tbody tr.row-archived {
     background-color: var(--surface-muted) !important;
 }
 
@@ -2261,6 +2270,7 @@ html.dark-mode .status-pill.status-review {
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
+    touch-action: manipulation;
     transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
@@ -2282,7 +2292,7 @@ html.dark-mode .status-pill.status-review {
 }
 
 .prop-actions-trigger:active {
-    transform: translateY(0);
+    transform: scale(0.985);
 }
 
 .prop-actions-chevron {
@@ -2304,6 +2314,7 @@ html.dark-mode .status-pill.status-review {
     padding: 6px;
     box-shadow: var(--shadow-lg);
     box-sizing: border-box;
+    overscroll-behavior: contain;
     animation: propMenuIn 0.15s var(--motion-ease-out);
     transform-origin: top right;
 }
@@ -2311,6 +2322,14 @@ html.dark-mode .status-pill.status-review {
 .prop-actions-menu.open-upward {
     animation-name: propMenuInUp;
     transform-origin: bottom right;
+}
+
+.prop-actions-menu.is-mobile-full {
+    transform-origin: top center;
+}
+
+.prop-actions-menu.is-mobile-full.open-upward {
+    transform-origin: bottom center;
 }
 
 @keyframes propMenuIn {
@@ -2387,6 +2406,10 @@ html.dark-mode .status-pill.status-review {
     cursor: pointer;
     box-sizing: border-box;
     outline: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     transition: background-color 0.14s ease, color 0.14s ease;
 }
 
@@ -2410,11 +2433,20 @@ html.dark-mode .status-pill.status-review {
     color: var(--status-success-text);
 }
 
+.prop-actions-item.prop-menu-archive {
+    color: var(--danger-text);
+}
+
+.prop-actions-item.prop-menu-restore {
+    color: var(--status-success-text);
+}
+
 .prop-actions-item.prop-menu-delete {
     color: var(--danger-text);
 }
 
-.prop-actions-item:focus-visible {
+.prop-actions-item:focus-visible,
+.prop-actions-item:active {
     background: var(--light-green);
     color: var(--dark-green);
 }
@@ -2435,18 +2467,40 @@ html.dark-mode .status-pill.status-review {
         color: var(--status-warning-text);
     }
 
-    .prop-actions-item.prop-menu-available:hover {
+    .prop-actions-item.prop-menu-available:hover,
+    .prop-actions-item.prop-menu-restore:hover {
         background: var(--status-success-bg);
         color: var(--status-success-text);
     }
 
+    .prop-actions-item.prop-menu-archive:hover,
     .prop-actions-item.prop-menu-delete:hover {
         background: var(--danger-light);
         color: var(--danger-text);
     }
 }
 
-.prop-actions-item.prop-menu-delete:focus-visible {
+.prop-actions-item.prop-menu-edit:active {
+    background: var(--status-info-bg);
+    color: var(--status-info-text);
+}
+
+.prop-actions-item.prop-menu-sold:active {
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+}
+
+.prop-actions-item.prop-menu-available:active,
+.prop-actions-item.prop-menu-restore:focus-visible,
+.prop-actions-item.prop-menu-restore:active {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+}
+
+.prop-actions-item.prop-menu-archive:focus-visible,
+.prop-actions-item.prop-menu-archive:active,
+.prop-actions-item.prop-menu-delete:focus-visible,
+.prop-actions-item.prop-menu-delete:active {
     background: var(--danger-light);
     color: var(--danger-text);
 }
@@ -2504,11 +2558,17 @@ html.dark-mode .prop-actions-item.prop-menu-sold {
     color: var(--status-warning-text);
 }
 
+html.dark-mode .prop-actions-item.prop-menu-restore {
+    color: var(--status-success-text);
+}
+
+html.dark-mode .prop-actions-item.prop-menu-archive,
 html.dark-mode .prop-actions-item.prop-menu-delete {
     color: var(--danger-text);
 }
 
-html.dark-mode .prop-actions-item:focus-visible {
+html.dark-mode .prop-actions-item:focus-visible,
+html.dark-mode .prop-actions-item:active {
     background: var(--surface-hover);
     color: var(--text-dark);
 }
@@ -2529,18 +2589,40 @@ html.dark-mode .prop-actions-item:focus-visible {
         color: var(--status-warning-text);
     }
 
-    html.dark-mode .prop-actions-item.prop-menu-available:hover {
+    html.dark-mode .prop-actions-item.prop-menu-available:hover,
+    html.dark-mode .prop-actions-item.prop-menu-restore:hover {
         background: var(--status-success-bg);
         color: var(--status-success-text);
     }
 
+    html.dark-mode .prop-actions-item.prop-menu-archive:hover,
     html.dark-mode .prop-actions-item.prop-menu-delete:hover {
         background: var(--danger-light);
         color: var(--danger-text);
     }
 }
 
-html.dark-mode .prop-actions-item.prop-menu-delete:focus-visible {
+html.dark-mode .prop-actions-item.prop-menu-edit:active {
+    background: var(--status-info-bg);
+    color: var(--status-info-text);
+}
+
+html.dark-mode .prop-actions-item.prop-menu-sold:active {
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+}
+
+html.dark-mode .prop-actions-item.prop-menu-available:active,
+html.dark-mode .prop-actions-item.prop-menu-restore:focus-visible,
+html.dark-mode .prop-actions-item.prop-menu-restore:active {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+}
+
+html.dark-mode .prop-actions-item.prop-menu-archive:focus-visible,
+html.dark-mode .prop-actions-item.prop-menu-archive:active,
+html.dark-mode .prop-actions-item.prop-menu-delete:focus-visible,
+html.dark-mode .prop-actions-item.prop-menu-delete:active {
     background: var(--danger-light);
     color: var(--danger-text);
 }
@@ -2690,6 +2772,12 @@ html.dark-mode .prop-actions-item.prop-menu-delete:focus-visible {
         padding: 8px 13px;
         font-size: 13px;
         border-radius: 10px;
+    }
+
+    .prop-actions-item {
+        min-height: 42px;
+        padding: 10px 12px;
+        font-size: 0.9rem;
     }
 
     button,

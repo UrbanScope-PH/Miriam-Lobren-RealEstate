@@ -12,7 +12,7 @@ import {
     verifyLiveAdminSession
 } from '../lib/server-security.js';
 
-const ALLOWED_PROPERTY_STATUSES = new Set(['Available', 'Sold', 'Reserved', 'Under Review', 'Pre-Selling', 'Draft']);
+const ALLOWED_PROPERTY_STATUSES = new Set(['Available', 'Sold', 'Reserved', 'Under Review', 'Pre-Selling', 'Draft', 'Archived']);
 
 const CANONICAL_MIDORI_PROPERTY = {
     title: 'Midori Mid-Rise Condo – Zone 1',
@@ -358,13 +358,33 @@ export default async function handler(req, res) {
         return jsonWithCookies({ success: true, data: Array.isArray(updated) ? updated[0] : updated }, 200, res);
     }
 
-    if (action === 'delete') {
+    if (action === 'archive' || action === 'delete' || action === 'restore' || action === 'unarchive') {
+        const nextStatus = (action === 'restore' || action === 'unarchive') ? 'Available' : 'Archived';
         const r = await fetch(restUrl('properties', { id: `eq.${id}` }), {
-            method: 'DELETE',
-            headers: serviceHeaders({}, true)
+            method: 'PATCH',
+            headers: serviceHeaders({ Prefer: 'return=representation' }, true),
+            body: JSON.stringify({ status: nextStatus })
         });
-        if (!r.ok) return jsonWithCookies({ success: false, error: 'Failed to delete property listing.' }, 502, res);
-        return jsonWithCookies({ success: true, message: `Property #${id} deleted.` }, 200, res);
+        if (!r.ok) {
+            const errText = await r.text().catch(() => '');
+            if (nextStatus === 'Archived' && (/properties_status_check/i.test(errText) || /23514/.test(errText))) {
+                return jsonWithCookies({
+                    success: false,
+                    error: 'Archiving requires applying database migration 20261129182000_add_archived_property_status.sql in Supabase.'
+                }, 400, res);
+            }
+            return jsonWithCookies({
+                success: false,
+                error: nextStatus === 'Archived' ? 'Failed to archive property listing.' : 'Failed to restore property listing.'
+            }, 502, res);
+        }
+        const updated = await r.json().catch(() => []);
+        return jsonWithCookies({
+            success: true,
+            archived: nextStatus === 'Archived',
+            message: nextStatus === 'Archived' ? `Property #${id} archived.` : `Property #${id} restored.`,
+            data: Array.isArray(updated) ? updated[0] : updated
+        }, 200, res);
     }
 
     return jsonWithCookies({ success: false, error: 'Unsupported property action.' }, 400, res);

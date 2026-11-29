@@ -58,7 +58,7 @@
         el.setAttribute('aria-label', 'Miriam Lobren, Real Estate Salesperson');
         el.innerHTML =
             '<div class="splash-inner">' +
-                '<div class="splash-logo-ring"><img src="' + basePath + 'assets/images/logo.png" alt=""></div>' +
+                '<div class="splash-logo-ring"><img src="' + basePath + 'assets/images/logo-urban.svg" alt=""></div>' +
                 '<div class="splash-name" aria-hidden="true">' + letters('Miriam Lobren') + '</div>' +
                 '<div class="splash-line"></div>' +
                 '<p class="splash-role">REAL ESTATE SALESPERSON</p>' +

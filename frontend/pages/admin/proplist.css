@@ -658,6 +658,32 @@
     }
 }
 
+#propertiesTable .archive-btn {
+    background: var(--danger-light);
+    color: var(--danger-text);
+    border: 1px solid var(--danger-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #propertiesTable .archive-btn:hover {
+        background: var(--danger-border);
+        border-color: var(--danger-text);
+    }
+}
+
+#propertiesTable .restore-btn {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    border: 1px solid var(--status-success-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #propertiesTable .restore-btn:hover {
+        background: var(--light-green-hover);
+        border-color: var(--green);
+    }
+}
+
 #propertiesTable .delete-btn {
     background: var(--danger-light);
     color: var(--danger-text);
@@ -831,9 +857,15 @@
     }
 
     .manage-controls-row {
-        flex-direction: column;
-        gap: 10px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
         margin-bottom: 0;
+    }
+
+    .search-input-card,
+    .reset-filter-btn {
+        grid-column: 1 / -1;
     }
 
     .search-input-card,
@@ -862,22 +894,51 @@
     .proplist-custom-trigger {
         height: 42px;
         min-height: 42px;
-        padding: 0 12px;
-        font-size: 13.5px;
+        padding: 0 10px;
+        gap: 6px;
+        font-size: 13px;
         border-radius: 10px;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .proplist-trigger-left {
+        gap: 6px;
     }
 
     .proplist-custom-menu {
-        width: 100%;
-        max-width: none;
+        min-width: 100%;
+        width: max(100%, 210px);
+        max-width: calc(100vw - 32px);
         border-radius: 14px;
         padding: 6px;
+        overscroll-behavior: contain;
+    }
+
+    .proplist-custom-menu-list {
+        overscroll-behavior: contain;
+    }
+
+    .status-select-card[data-custom-select="type"] .proplist-custom-menu {
+        left: auto;
+        right: 0;
     }
 
     .proplist-custom-option {
         min-height: 38px;
         padding: 8px 12px;
         font-size: 13.5px;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .proplist-custom-option:active {
+        background: var(--light-green);
+        color: var(--dark-green);
     }
 
     .reset-filter-btn {
@@ -975,7 +1036,7 @@
         padding-top: 10px;
     }
 
-    .mobile-prop-actions button {
+    .mobile-prop-actions button:not(.prop-actions-trigger) {
         min-height: 38px;
         padding: 8px 12px;
         font-size: 13px;
@@ -1005,6 +1066,18 @@
     }
 
     .mobile-prop-actions .status-toggle-btn.btn-make-available {
+        background: var(--status-success-bg);
+        color: var(--status-success-text);
+        border-color: var(--status-success-border);
+    }
+
+    .mobile-prop-actions .archive-btn {
+        background: var(--danger-light);
+        color: var(--danger-text);
+        border-color: var(--danger-border);
+    }
+
+    .mobile-prop-actions .restore-btn {
         background: var(--status-success-bg);
         color: var(--status-success-text);
         border-color: var(--status-success-border);
@@ -1101,6 +1174,11 @@
     .proplist-custom-trigger {
         height: 42px;
         min-height: 42px;
+    }
+
+    .proplist-custom-trigger {
+        padding: 0 9px;
+        font-size: 12.5px;
     }
 
     .mobile-prop-thumb {

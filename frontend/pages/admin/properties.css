@@ -273,7 +273,8 @@
     transition: background 0.15s ease;
 }
 
-.table-container tbody tr.row-sold {
+.table-container tbody tr.row-sold,
+.table-container tbody tr.row-archived {
     background: var(--surface-muted);
 }
 
@@ -419,6 +420,32 @@
     }
 }
 
+.archive-btn {
+    background: var(--danger-light);
+    color: var(--danger-text);
+    border: 1px solid var(--danger-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .archive-btn:hover {
+        background: var(--danger-border);
+        border-color: var(--danger-text);
+    }
+}
+
+.restore-btn {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    border: 1px solid var(--status-success-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .restore-btn:hover {
+        background: var(--light-green-hover);
+        border-color: var(--green);
+    }
+}
+
 .delete-btn {
     background: var(--danger-light);
     color: var(--danger-text);
@@ -555,6 +582,27 @@
 
 @media (hover: hover) and (pointer: fine) {
     .confirm-delete:hover {
+        background: var(--danger-btn-hover);
+    }
+}
+
+.delete-icon.archive-icon {
+    background: var(--danger-light);
+    color: var(--danger-text);
+    border: 1px solid var(--danger-border);
+}
+
+.delete-warning.archive-warning {
+    color: var(--text-muted);
+}
+
+.confirm-delete.confirm-archive {
+    background: var(--danger-btn-bg);
+    color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .confirm-delete.confirm-archive:hover {
         background: var(--danger-btn-hover);
     }
 }

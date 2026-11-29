@@ -53,8 +53,10 @@ function normalizePropertyRowMeta(property) {
     const loc = property.location || "—";
     const priceStr = property.price ? "₱" + Number(property.price).toLocaleString() : "—";
     const rawStatus = String(property.status || "Available").trim();
-    const isSold = rawStatus.toLowerCase() === 'sold' || rawStatus.toLowerCase() === 'sold out';
-    const displayStatus = isSold ? finishedProjectLabel : (rawStatus || 'Available');
+    const normStatus = rawStatus.toLowerCase();
+    const isArchived = normStatus === 'archived';
+    const isSold = normStatus === 'sold' || normStatus === 'sold out' || normStatus === 'finished project';
+    const displayStatus = isArchived ? 'Archived' : (isSold ? finishedProjectLabel : (rawStatus || 'Available'));
 
     let imgSrc = property.image_url ? sanitizeAdminPropImg(property.image_url, '') : '';
 
@@ -70,7 +72,7 @@ function normalizePropertyRowMeta(property) {
     }
     if (!imgSrc) imgSrc = '../../assets/images/property1.jpg';
 
-    return { title, type, loc, priceStr, rawStatus, isSold, displayStatus, imgSrc };
+    return { title, type, loc, priceStr, rawStatus, isArchived, isSold, displayStatus, imgSrc };
 }
 
 
@@ -150,7 +152,9 @@ function getPropertyOptionCount(kind, optionVal) {
         if (kind === "status") {
             const normStatus = meta.displayStatus.toLowerCase();
             const target = optionVal.toLowerCase();
-            return normStatus === target || (target === "sold" && meta.isSold);
+            return normStatus === target
+                || (target === "sold" && meta.isSold)
+                || (target === "archived" && meta.isArchived);
         }
         return matchesPropertyTypeFilter(meta.type, optionVal);
     }).length;
@@ -194,7 +198,12 @@ function initPropListCustomSelect(selectId, kind, headerText) {
         const selectedLabel = selectedOption ? selectedOption.textContent.trim() : "";
 
         const leadIconHtml = kind === "status"
-            ? ""
+            ? `<span class="proplist-type-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+               </span>`
             : `<span class="proplist-type-icon" aria-hidden="true">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -377,7 +386,8 @@ window.filterTable = function () {
         const normStatus = meta.displayStatus.toLowerCase();
         const matchesStatus = !statusFilterVal ||
             normStatus === statusFilterVal ||
-            (statusFilterVal === 'sold' && meta.isSold);
+            (statusFilterVal === 'sold' && meta.isSold) ||
+            (statusFilterVal === 'archived' && meta.isArchived);
 
         const matchesType = matchesPropertyTypeFilter(meta.type, typeFilterVal);
 
@@ -399,14 +409,45 @@ function addPropertyMobileCard(property) {
     const safeStatus = escapePropHtml(meta.displayStatus);
 
     const card = document.createElement("article");
-    card.className = "mobile-data-card mobile-property-card" + (meta.isSold ? " is-sold" : "");
+    const cardStateClass = meta.isArchived ? " is-archived" : (meta.isSold ? " is-sold" : "");
+    const chipStateClass = meta.isArchived ? "is-archived" : (meta.isSold ? "is-sold" : "is-available");
+    const mobileToggleOrArchiveHtml = meta.isArchived
+        ? `<button type="button" class="restore-btn"
+                data-id="${safeId}"
+                data-title="${safeTitle}">
+                Restore
+            </button>`
+        : `<button type="button" class="status-toggle-btn ${meta.isSold ? 'btn-make-available' : 'btn-make-sold'}"
+                data-id="${safeId}"
+                data-status="${escapePropHtml(meta.rawStatus)}">
+                ${meta.isSold ? 'Mark Available' : finishedProjectLabel}
+            </button>
+            <button type="button" class="archive-btn"
+                data-id="${safeId}"
+                data-title="${safeTitle}">
+                Archive
+            </button>`;
+
+    const hasActionMenu = Boolean(window.UrbanPropertyActionMenu && typeof window.UrbanPropertyActionMenu.renderTrigger === "function");
+    const mobileActionsHtml = hasActionMenu
+        ? window.UrbanPropertyActionMenu.renderTrigger({
+            id: property.id,
+            status: meta.rawStatus,
+            title: meta.title,
+            label: "Property Actions"
+        })
+        : `<button type="button" class="view-btn" data-id="${safeId}">View</button>
+           <button type="button" class="edit-btn" data-id="${safeId}">Edit</button>
+           ${mobileToggleOrArchiveHtml}`;
+
+    card.className = "mobile-data-card mobile-property-card" + cardStateClass;
     card.innerHTML = `
         <div class="mobile-prop-top">
             <img class="mobile-prop-thumb" src="${escapePropHtml(meta.imgSrc)}" alt="${safeTitle}" onerror="this.src='../../assets/images/property1.jpg'">
             <div class="mobile-prop-meta">
                 <div class="mobile-card-title-row">
                     <strong>${safeTitle}</strong>
-                    <span class="mobile-status-chip ${meta.isSold ? 'is-sold' : 'is-available'}">${safeStatus}</span>
+                    <span class="mobile-status-chip ${chipStateClass}">${safeStatus}</span>
                 </div>
                 <p class="mobile-card-sub">ID #${safeId} &middot; ${safeLoc}</p>
                 <div class="mobile-prop-price-row">
@@ -415,19 +456,8 @@ function addPropertyMobileCard(property) {
                 </div>
             </div>
         </div>
-        <div class="mobile-prop-actions">
-            <button type="button" class="view-btn" data-id="${safeId}">View</button>
-            <button type="button" class="edit-btn" data-id="${safeId}">Edit</button>
-            <button type="button" class="status-toggle-btn ${meta.isSold ? 'btn-make-available' : 'btn-make-sold'}"
-                data-id="${safeId}"
-                data-status="${escapePropHtml(meta.rawStatus)}">
-                ${meta.isSold ? 'Mark Available' : finishedProjectLabel}
-            </button>
-            <button type="button" class="delete-btn"
-                data-id="${safeId}"
-                data-title="${safeTitle}">
-                Delete
-            </button>
+        <div class="mobile-prop-actions${hasActionMenu ? ' has-dropdown' : ''}">
+            ${mobileActionsHtml}
         </div>
     `;
     propertiesMobileList.appendChild(card);
@@ -446,12 +476,31 @@ function addPropertyRow(property) {
     const safePrice = escapePropHtml(meta.priceStr);
     const safeId = escapePropHtml(String(property.id));
     const safeStatus = escapePropHtml(meta.displayStatus);
-    const { isSold, imgSrc } = meta;
+    const { isArchived, isSold, imgSrc } = meta;
 
     const row = document.createElement("tr");
-    if (isSold) {
+    if (isArchived) {
+        row.classList.add("row-archived");
+    } else if (isSold) {
         row.classList.add("row-sold");
     }
+
+    const rowToggleOrArchiveHtml = isArchived
+        ? `<button type="button" class="restore-btn"
+                data-id="${safeId}"
+                data-title="${safeTitle}">
+                Restore
+            </button>`
+        : `<button type="button" class="status-toggle-btn ${isSold ? 'btn-make-available' : 'btn-make-sold'}"
+                data-id="${safeId}"
+                data-status="${escapePropHtml(meta.rawStatus)}">
+                ${isSold ? 'Mark Available' : finishedProjectLabel}
+            </button>
+            <button type="button" class="archive-btn"
+                data-id="${safeId}"
+                data-title="${safeTitle}">
+                Archive
+            </button>`;
 
     const actionsCellHtml = (window.UrbanPropertyActionMenu && typeof window.UrbanPropertyActionMenu.renderTrigger === "function")
         ? window.UrbanPropertyActionMenu.renderTrigger({
@@ -462,26 +511,20 @@ function addPropertyRow(property) {
         : `<div class="actions">
                 <button type="button" class="view-btn" data-id="${safeId}">View</button>
                 <button type="button" class="edit-btn" data-id="${safeId}">Edit</button>
-                <button type="button" class="status-toggle-btn ${isSold ? 'btn-make-available' : 'btn-make-sold'}"
-                    data-id="${safeId}"
-                    data-status="${escapePropHtml(meta.rawStatus)}">
-                    ${isSold ? 'Mark Available' : finishedProjectLabel}
-                </button>
-                <button type="button" class="delete-btn"
-                    data-id="${safeId}"
-                    data-title="${safeTitle}">
-                    Delete
-                </button>
+                ${rowToggleOrArchiveHtml}
             </div>`;
+
+    const muted = isArchived || isSold;
+    const badgeClass = isArchived ? 'status-badge-archived' : (isSold ? 'status-badge-sold' : 'status-badge-available');
 
     row.innerHTML = `
         <td>
             <div class="property-name" style="display:flex; align-items:center; gap:12px;">
                 <div class="property-image" style="width:48px;height:48px;overflow:hidden;border-radius:8px;flex-shrink:0;">
-                    <img src="${escapePropHtml(imgSrc)}" alt="${safeTitle}" style="width:100%;height:100%;object-fit:cover;${isSold ? 'filter:grayscale(1); opacity:0.8;' : ''}" onerror="this.src='../../assets/images/property1.jpg'">
+                    <img src="${escapePropHtml(imgSrc)}" alt="${safeTitle}" style="width:100%;height:100%;object-fit:cover;${muted ? 'filter:grayscale(1); opacity:0.8;' : ''}" onerror="this.src='../../assets/images/property1.jpg'">
                 </div>
                 <div>
-                    <strong style="color:${isSold ? 'var(--text-muted)' : 'var(--text-dark)'}; font-size:0.92rem; display:block; line-height:1.3;">${safeTitle}</strong>
+                    <strong style="color:${muted ? 'var(--text-muted)' : 'var(--text-dark)'}; font-size:0.92rem; display:block; line-height:1.3;">${safeTitle}</strong>
                     <small style="color:var(--text-muted); font-size:0.78rem;">ID #${safeId}</small>
                 </div>
             </div>
@@ -490,7 +533,7 @@ function addPropertyRow(property) {
         <td><span style="padding:4px 9px; border-radius:6px; background:var(--light-green); color:var(--dark-green); font-size:0.78rem; font-weight:600; display:inline-block;">${safeType}</span></td>
         <td style="font-weight:700; color:var(--text-dark); font-size:0.9rem;">${safePrice}</td>
         <td>
-            <span class="status-badge-table ${isSold ? 'status-badge-sold' : 'status-badge-available'}">
+            <span class="status-badge-table ${badgeClass}">
                 ${safeStatus}
             </span>
         </td>
@@ -523,17 +566,20 @@ if (confirmDelete) {
         if (!selectedPropertyId) return;
 
         confirmDelete.disabled = true;
-        confirmDelete.innerText = "Deleting...";
+        confirmDelete.innerText = "Archiving...";
 
         try {
             let success = false;
-            if (typeof apiDeleteProperty === "function") {
-                success = await apiDeleteProperty(selectedPropertyId);
+            if (typeof apiArchiveProperty === "function") {
+                success = await apiArchiveProperty(selectedPropertyId);
             } else {
                 ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach(key => {
                     const list = JSON.parse(localStorage.getItem(key) || '[]');
-                    const filtered = list.filter(p => String(p.id) !== String(selectedPropertyId));
-                    localStorage.setItem(key, JSON.stringify(filtered));
+                    const idx = list.findIndex(p => String(p.id) === String(selectedPropertyId));
+                    if (idx !== -1) {
+                        list[idx].status = 'Archived';
+                        localStorage.setItem(key, JSON.stringify(list));
+                    }
                 });
                 success = true;
             }
@@ -542,18 +588,19 @@ if (confirmDelete) {
             selectedPropertyId = null;
             await loadSavedProperties();
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Property deleted successfully.", "success");
+                window.showFeedbackToast(
+                    success ? "Property archived and hidden from the homepage." : "Could not archive property.",
+                    success ? "success" : "error"
+                );
             }
         } catch (err) {
-            console.error("Delete notice:", err);
+            console.error("Archive notice:", err);
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Could not delete property: " + (err.message || "Unknown error"), "error");
-            } else {
-                alert("Could not delete property: " + (err.message || "Unknown error"));
+                window.showFeedbackToast("Could not archive property: " + (err.message || "Unknown error"), "error");
             }
         } finally {
             confirmDelete.disabled = false;
-            confirmDelete.innerText = "Delete Property";
+            confirmDelete.innerText = "Archive Property";
         }
     });
 }
@@ -581,7 +628,7 @@ document.addEventListener("keydown", function (event) {
 
 async function toggleManagedPropertyStatus(propertyId, rawStatus, controlBtn) {
     const currentStatus = String(rawStatus || 'Available').trim().toLowerCase();
-    const isCurrentlySold = currentStatus === 'sold' || currentStatus === 'sold out';
+    const isCurrentlySold = currentStatus === 'sold' || currentStatus === 'sold out' || currentStatus === 'finished project';
     const newStatus = isCurrentlySold ? 'Available' : 'Sold';
     const isTrigger = Boolean(controlBtn && controlBtn.classList.contains("prop-actions-trigger"));
     const prevLabel = controlBtn ? controlBtn.innerText : '';
@@ -625,13 +672,61 @@ async function toggleManagedPropertyStatus(propertyId, rawStatus, controlBtn) {
     }
 }
 
+async function restoreManagedProperty(propertyId, controlBtn) {
+    if (!propertyId) return;
+    const isTrigger = Boolean(controlBtn && controlBtn.classList.contains("prop-actions-trigger"));
+    if (controlBtn) {
+        controlBtn.disabled = true;
+        if (!isTrigger) controlBtn.innerText = 'Restoring...';
+    }
+
+    try {
+        let success = false;
+        if (typeof apiRestoreProperty === "function") {
+            success = await apiRestoreProperty(propertyId);
+        } else {
+            ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach(key => {
+                const list = JSON.parse(localStorage.getItem(key) || '[]');
+                const idx = list.findIndex(p => String(p.id) === String(propertyId));
+                if (idx !== -1) {
+                    list[idx].status = 'Available';
+                    localStorage.setItem(key, JSON.stringify(list));
+                }
+            });
+            success = true;
+        }
+
+        if (success) {
+            await loadSavedProperties();
+            if (typeof window.showFeedbackToast === 'function') {
+                window.showFeedbackToast("Property restored to the homepage.", "success");
+            }
+        } else {
+            if (typeof window.showFeedbackToast === 'function') {
+                window.showFeedbackToast("Could not restore property. Please check your admin permissions.", "error");
+            }
+            if (controlBtn) {
+                controlBtn.disabled = false;
+                if (!isTrigger) controlBtn.innerText = 'Restore';
+            }
+        }
+    } catch (err) {
+        console.error("Restore notice:", err);
+        if (typeof window.showFeedbackToast === 'function') {
+            window.showFeedbackToast("Could not restore property: " + (err.message || "Unknown error"), "error");
+        }
+        if (controlBtn) {
+            controlBtn.disabled = false;
+            if (!isTrigger) controlBtn.innerText = 'Restore';
+        }
+    }
+}
+
 async function requestDeleteManagedProperty(propertyId, propertyTitle, controlBtn) {
     const labelTitle = propertyTitle || "this property";
     if (!propertyId) {
         if (typeof window.showFeedbackToast === 'function') {
-            window.showFeedbackToast("This property cannot be deleted yet.", "warn");
-        } else {
-            alert("This property cannot be deleted yet.");
+            window.showFeedbackToast("This property cannot be archived yet.", "warn");
         }
         return;
     }
@@ -646,24 +741,23 @@ async function requestDeleteManagedProperty(propertyId, propertyTitle, controlBt
         return;
     }
 
-    if (!confirm(`Are you sure you want to permanently delete "${labelTitle}"?\n\nThis will remove it from the catalog and database.`)) {
-        return;
-    }
-
     const isTrigger = Boolean(controlBtn && controlBtn.classList.contains("prop-actions-trigger"));
     if (controlBtn) {
         controlBtn.disabled = true;
-        if (!isTrigger) controlBtn.innerText = 'Deleting...';
+        if (!isTrigger) controlBtn.innerText = 'Archiving...';
     }
     try {
         let success = false;
-        if (typeof apiDeleteProperty === "function") {
-            success = await apiDeleteProperty(propertyId);
+        if (typeof apiArchiveProperty === "function") {
+            success = await apiArchiveProperty(propertyId);
         } else {
             ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach(key => {
                 const list = JSON.parse(localStorage.getItem(key) || '[]');
-                const filtered = list.filter(p => String(p.id) !== String(propertyId));
-                localStorage.setItem(key, JSON.stringify(filtered));
+                const idx = list.findIndex(p => String(p.id) === String(propertyId));
+                if (idx !== -1) {
+                    list[idx].status = 'Archived';
+                    localStorage.setItem(key, JSON.stringify(list));
+                }
             });
             success = true;
         }
@@ -671,29 +765,25 @@ async function requestDeleteManagedProperty(propertyId, propertyTitle, controlBt
         if (success) {
             await loadSavedProperties();
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Property deleted successfully.", "success");
+                window.showFeedbackToast("Property archived and hidden from the homepage.", "success");
             }
         } else {
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Could not delete property. Please check your admin permissions.", "error");
-            } else {
-                alert("Could not delete property. Please check your admin permissions.");
+                window.showFeedbackToast("Could not archive property. Please check your admin permissions.", "error");
             }
             if (controlBtn) {
                 controlBtn.disabled = false;
-                if (!isTrigger) controlBtn.innerText = 'Delete';
+                if (!isTrigger) controlBtn.innerText = 'Archive';
             }
         }
     } catch (err) {
-        console.error("Delete notice:", err);
+        console.error("Archive notice:", err);
         if (typeof window.showFeedbackToast === 'function') {
-            window.showFeedbackToast("Could not delete property: " + (err.message || "Unknown error"), "error");
-        } else {
-            alert("Could not delete property: " + (err.message || "Unknown error"));
+            window.showFeedbackToast("Could not archive property: " + (err.message || "Unknown error"), "error");
         }
         if (controlBtn) {
             controlBtn.disabled = false;
-            if (!isTrigger) controlBtn.innerText = 'Delete';
+            if (!isTrigger) controlBtn.innerText = 'Archive';
         }
     }
 }
@@ -713,8 +803,11 @@ document.addEventListener(
                 onToggleStatus: async (ctx) => {
                     await toggleManagedPropertyStatus(ctx.id, ctx.status, ctx.trigger);
                 },
-                onDelete: async (ctx) => {
+                onArchive: async (ctx) => {
                     await requestDeleteManagedProperty(ctx.id, ctx.title, ctx.trigger);
+                },
+                onRestore: async (ctx) => {
+                    await restoreManagedProperty(ctx.id, ctx.trigger);
                 }
             });
             return;
@@ -751,7 +844,7 @@ document.addEventListener(
 
 
         // ============================
-        // STATUS TOGGLE (SOLD <-> AVAILABLE)
+        // STATUS TOGGLE (FINISHED <-> AVAILABLE)
         // ============================
 
         const statusBtn = event.target.closest(".status-toggle-btn");
@@ -762,14 +855,25 @@ document.addEventListener(
 
 
         // ============================
-        // DELETE
+        // RESTORE
         // ============================
 
-        const deleteBtn = event.target.closest(".delete-btn");
-        if (deleteBtn) {
-            const propertyId = deleteBtn.dataset.id;
-            const propertyTitle = deleteBtn.dataset.title || deleteBtn.closest("tr")?.querySelector("strong")?.textContent || "this property";
-            await requestDeleteManagedProperty(propertyId, propertyTitle, deleteBtn);
+        const restoreBtn = event.target.closest(".restore-btn");
+        if (restoreBtn) {
+            await restoreManagedProperty(restoreBtn.dataset.id, restoreBtn);
+            return;
+        }
+
+
+        // ============================
+        // ARCHIVE
+        // ============================
+
+        const archiveBtn = event.target.closest(".archive-btn, .delete-btn");
+        if (archiveBtn) {
+            const propertyId = archiveBtn.dataset.id;
+            const propertyTitle = archiveBtn.dataset.title || archiveBtn.closest("tr")?.querySelector("strong")?.textContent || "this property";
+            await requestDeleteManagedProperty(propertyId, propertyTitle, archiveBtn);
             return;
         }
 

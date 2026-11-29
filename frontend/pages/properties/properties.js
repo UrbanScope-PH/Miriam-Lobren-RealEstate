@@ -122,7 +122,11 @@ function renderProperties(list) {
     const grid = document.getElementById('listingGrid');
     if (!grid) return;
 
-    if (!list || list.length === 0) {
+    const visibleList = Array.isArray(list)
+        ? list.filter(item => String(item?.status || '').trim().toLowerCase() !== 'archived')
+        : [];
+
+    if (visibleList.length === 0) {
         grid.innerHTML = `
             <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: var(--surface-muted); border-radius: 12px; border: 1px dashed var(--border-strong); margin: 20px 0;">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-bottom: 12px; color: var(--text-subtle);">
@@ -137,7 +141,7 @@ function renderProperties(list) {
         return;
     }
 
-    grid.innerHTML = list.map(item => {
+    grid.innerHTML = visibleList.map(item => {
         const imgSrc = _safePropImg(item.image_url, '../../assets/images/property1.jpg');
         const safeId = encodeURIComponent(String(item.id ?? ''));
         const safeTitle = _escPropHtml(item.title || 'Property');
@@ -149,8 +153,8 @@ function renderProperties(list) {
         const specsText = `${beds} Beds &bull; ${baths} Baths &bull; ${lotArea} sqm Lot${floorArea}`;
 
         const rawStatus = String(item.status || 'Available').trim().toLowerCase();
-        const isSold = rawStatus === 'sold' || rawStatus === 'sold out';
-        const statusLabel = isSold ? 'Sold Out' : 'Available';
+        const isSold = rawStatus === 'sold' || rawStatus === 'sold out' || rawStatus === 'finished project';
+        const statusLabel = isSold ? 'Finished Project' : 'Available';
 
         return `
         <article class="listing-card ${isSold ? 'card-sold' : ''}" onclick="location.href='property-detail.html?id=${_escPropHtml(safeId)}'">

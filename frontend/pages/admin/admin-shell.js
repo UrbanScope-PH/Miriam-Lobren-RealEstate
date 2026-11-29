@@ -756,7 +756,7 @@
                             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                         </svg>
-                        <h3>Recent Notifications</h3>
+                        <h3>Notifications</h3>
                     </div>
                     <a href="${targetUrl}" class="view-all-link">View All</a>
                 </div>
@@ -1041,8 +1041,9 @@
         });
         if (propActionMenuEl) {
             propActionMenuEl.hidden = true;
-            propActionMenuEl.classList.remove("open-upward");
+            propActionMenuEl.classList.remove("open-upward", "is-mobile-full");
             propActionMenuEl.style.visibility = "";
+            propActionMenuEl.style.width = "";
         }
         activePropActionCtx = null;
         activePropTrigger = null;
@@ -1071,8 +1072,12 @@
             closePropActionMenu(false);
             if (action === "toggle" && typeof ctx.onToggleStatus === "function") {
                 ctx.onToggleStatus(ctx);
-            } else if (action === "delete" && typeof ctx.onDelete === "function") {
-                ctx.onDelete(ctx);
+            } else if (action === "restore") {
+                if (typeof ctx.onRestore === "function") ctx.onRestore(ctx);
+                else if (typeof ctx.onToggleStatus === "function") ctx.onToggleStatus(ctx);
+            } else if (action === "archive" || action === "delete") {
+                if (typeof ctx.onArchive === "function") ctx.onArchive(ctx);
+                else if (typeof ctx.onDelete === "function") ctx.onDelete(ctx);
             }
         });
 
@@ -1133,6 +1138,7 @@
             const safeEncodedId = escShellHtml(encodeURIComponent(opts && opts.id != null ? String(opts.id) : ""));
             const safeStatus = escShellHtml((opts && opts.status) || "Available");
             const safeTitle = escShellHtml((opts && opts.title) || "Listing");
+            const safeLabel = escShellHtml((opts && opts.label) || "Actions");
             return `
                 <div class="prop-actions-dropdown">
                     <button type="button"
@@ -1144,8 +1150,8 @@
                             data-prop-title="${safeTitle}"
                             aria-haspopup="menu"
                             aria-expanded="false"
-                            aria-label="Actions for ${safeTitle}">
-                        <span>Actions</span>
+                            aria-label="${safeLabel} for ${safeTitle}">
+                        <span>${safeLabel}</span>
                         <svg class="prop-actions-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polyline points="6 9 12 15 18 9"></polyline>
                         </svg>
@@ -1173,7 +1179,8 @@
             const title = String((options && options.title != null ? options.title : trigger.getAttribute("data-prop-title")) || "Listing");
             const encodedId = encodeURIComponent(id);
             const sLower = status.toLowerCase().trim();
-            const isSold = sLower === "sold" || sLower === "sold out";
+            const isArchived = sLower === "archived";
+            const isSold = sLower === "sold" || sLower === "sold out" || sLower === "finished project";
             const editHref = (options && options.editHref) || `edit-property.html?id=${encodedId}`;
 
             activePropTrigger = trigger;
@@ -1183,36 +1190,51 @@
                 title,
                 trigger,
                 onToggleStatus: options && options.onToggleStatus,
-                onDelete: options && options.onDelete
+                onArchive: (options && (options.onArchive || options.onDelete)),
+                onRestore: options && options.onRestore
             };
 
             trigger.classList.add("is-open");
             trigger.setAttribute("aria-expanded", "true");
 
-            const toggleLabel = isSold ? "Mark Available" : ((options && options.markSoldLabel) || "Mark Sold");
+            const toggleLabel = isSold ? "Mark Available" : ((options && options.markSoldLabel) || "Finished Project");
             const toggleClass = isSold ? "prop-menu-available" : "prop-menu-sold";
             const toggleIcon = isSold
                 ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
                 : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>';
+
+            const statusToggleHtml = isArchived
+                ? ""
+                : `
+                <button type="button" class="prop-actions-item ${toggleClass}" data-menu-action="toggle" role="menuitem">
+                    ${toggleIcon}
+                    <span>${escShellHtml(toggleLabel)}</span>
+                </button>`;
+
+            const archiveOrRestoreHtml = isArchived
+                ? `
+                <button type="button" class="prop-actions-item prop-menu-restore" data-menu-action="restore" role="menuitem">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                    <span>Restore Property</span>
+                </button>`
+                : `
+                <button type="button" class="prop-actions-item prop-menu-archive" data-menu-action="archive" role="menuitem">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+                    <span>Archive</span>
+                </button>`;
 
             menu.innerHTML = `
                 <div class="prop-actions-menu-header">Property Actions</div>
                 <a href="${escShellHtml(editHref)}" class="prop-actions-item prop-menu-edit" role="menuitem">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                     <span>Edit Property</span>
-                </a>
-                <button type="button" class="prop-actions-item ${toggleClass}" data-menu-action="toggle" role="menuitem">
-                    ${toggleIcon}
-                    <span>${escShellHtml(toggleLabel)}</span>
-                </button>
-                <div class="prop-actions-menu-divider" role="separator"></div>
-                <button type="button" class="prop-actions-item prop-menu-delete" data-menu-action="delete" role="menuitem">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                    <span>Delete</span>
-                </button>
+                </a>${statusToggleHtml}
+                <div class="prop-actions-menu-divider" role="separator"></div>${archiveOrRestoreHtml}
             `;
 
             menu.style.visibility = "hidden";
+            menu.style.width = "";
+            menu.classList.remove("is-mobile-full");
             menu.hidden = false;
 
             const rect = trigger.getBoundingClientRect();
@@ -1227,7 +1249,15 @@
             const vpWidth = (document.documentElement.clientWidth || (window.innerWidth / zoomScale));
             const vpHeight = (window.innerHeight / zoomScale);
 
-            const menuWidth = Math.max(menu.offsetWidth || 0, 184);
+            const isMobileCardTrigger = Boolean(trigger.closest(".mobile-prop-actions"));
+            const triggerWidth = rect.width / zoomScale;
+            const measuredWidth = menu.offsetWidth || 0;
+            const menuWidth = Math.round(
+                isMobileCardTrigger
+                    ? Math.min(vpWidth - 20, Math.max(measuredWidth, triggerWidth, 184))
+                    : Math.max(measuredWidth, 184)
+            );
+            menu.classList.toggle("is-mobile-full", isMobileCardTrigger);
             menu.style.width = `${menuWidth}px`;
 
             const menuHeight = menu.offsetHeight || 162;
