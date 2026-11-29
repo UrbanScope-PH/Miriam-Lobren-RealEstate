@@ -993,10 +993,57 @@
         return runner;
     }
 
+    function normalizePropertyMediaUrl(rawUrl, fallback = '') {
+        const raw = String(rawUrl || '').trim();
+        if (!raw) return fallback;
+        const clean = sanitizeImageUrl(raw, '');
+        if (!clean) return fallback;
+        const stripped = clean.replace(/^(\.\.\/)+/, '').replace(/^\/+/, '');
+        if (stripped.startsWith('assets/images/') && !stripped.includes('..')) {
+            return stripped;
+        }
+        return clean;
+    }
+
+    async function apiUploadPropertyImage(dataUrl, fileName = 'property-photo.jpg') {
+        if (!dataUrl || typeof dataUrl !== 'string') {
+            throw new Error('No image data provided.');
+        }
+        if (isLocalBackendReachableHost()) {
+            return dataUrl;
+        }
+        const res = await hostedApiFetch('/api/properties', {
+            method: 'POST',
+            body: JSON.stringify({
+                action: 'upload_image',
+                data_url: dataUrl,
+                filename: String(fileName || 'property-photo.jpg').slice(0, 120)
+            })
+        }, 25000);
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body && body.success !== false && body.url) {
+            return body.url;
+        }
+        throw new Error(body?.error || 'Failed to upload property image.');
+    }
+
     async function apiGetPropertyById(id) {
+        if (isLocalBackendReachableHost()) {
+            try {
+                const localBase = getLocalApiBase();
+                const localRes = await fetch(`${localBase}/properties/${encodeURIComponent(id)}`, {
+                    cache: 'no-store',
+                    signal: (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+                        ? AbortSignal.timeout(1800)
+                        : undefined
+                });
+                if (localRes.ok) return await localRes.json();
+            } catch (e) {}
+        }
+
         try {
             const url = `${REST_BASE}/properties?id=eq.${encodeURIComponent(id)}&select=*`;
-            const imgUrl = `${REST_BASE}/property_images?property_id=eq.${encodeURIComponent(id)}&select=image_url,display_order&order=display_order.asc`;
+            const imgUrl = `${REST_BASE}/property_images?property_id=eq.${encodeURIComponent(id)}&select=image_url,display_order&order=display_order.asc,id.asc`;
             const [res, imgRes] = await Promise.all([
                 fetch(url, { method: 'GET', headers: getHeaders(), cache: 'no-store' }),
                 fetch(imgUrl, { method: 'GET', headers: getHeaders(), cache: 'no-store' }).catch(() => null)
@@ -1018,20 +1065,6 @@
             console.warn(`Supabase notice fetching property #${id}:`, err.message);
         }
 
-        // Fallback 1: Local backend
-        if (isLocalBackendReachableHost()) {
-            try {
-                const localBase = getLocalApiBase();
-                const localRes = await fetch(`${localBase}/properties/${encodeURIComponent(id)}`, {
-                    cache: 'no-store',
-                    signal: (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
-                        ? AbortSignal.timeout(1800)
-                        : undefined
-                });
-                if (localRes.ok) return await localRes.json();
-            } catch (e) {}
-        }
-
         // Fallback 2: Cache / local storage
         try {
             const all = JSON.parse(localStorage.getItem('cached_live_properties') || '[]')
@@ -1050,18 +1083,22 @@
 
     async function apiAddProperty(property) {
         const loc = (property.location || 'Cavite, Philippines').trim();
-        let city = property.city;
-        let province = property.province || 'Cavite';
+        let city = String(property.city || '').trim();
+        let province = String(property.province || '').trim();
         if (!city) {
             if (loc.includes(',')) {
                 city = loc.split(',')[0].trim();
-                province = loc.split(',')[1].trim() || 'Cavite';
             } else {
                 city = loc || 'Cavite';
             }
         }
+        if (!province) {
+            if (loc.includes(',')) {
+                province = loc.split(',').slice(1).join(',').trim();
+            }
+            if (!province) province = 'Cavite';
+        }
         if (!city) city = 'Cavite';
-        if (!province) province = 'Cavite';
 
         let validStatus = property.status || 'Available';
         if (!['Available', 'Reserved', 'Sold', 'Under Review', 'Archived'].includes(validStatus)) {
@@ -1075,6 +1112,8 @@
 
         const payload = {
             title: property.title || property.propertyName || 'New Listing',
+            subdivision_name: String(property.subdivision_name || property.subdivisionName || '').trim(),
+            address: String(property.address || '').trim(),
             location: loc,
             city: city,
             province: province,
@@ -1087,17 +1126,31 @@
             carports: intOr(property.carports, 1),
             storeys: intOr(property.storeys, 2),
             status: validStatus,
-            image_url: sanitizeImageUrl(
+            title_status: String(property.title_status || property.titleStatus || 'Clean Title').trim(),
+            utilities: String(property.utilities || '').trim(),
+            image_url: normalizePropertyMediaUrl(
                 property.image_url || (property.imageNames && property.imageNames[0] ? 'assets/images/' + property.imageNames[0] : 'assets/images/property1.jpg'),
                 'assets/images/property1.jpg'
             ),
             gallery_images: Array.isArray(property.gallery_images)
-                ? property.gallery_images.slice(0, 10).map(u => sanitizeImageUrl(u, '')).filter(Boolean)
+                ? (() => {
+                    const seen = new Set();
+                    return property.gallery_images
+                        .map(u => normalizePropertyMediaUrl(u, ''))
+                        .filter(u => {
+                            if (!u || seen.has(u)) return false;
+                            seen.add(u);
+                            return true;
+                        })
+                        .slice(0, 20);
+                })()
                 : undefined,
             description: property.description || '',
             amenities: property.amenities || ''
         };
-        if (!payload.gallery_images || payload.gallery_images.length === 0) {
+        if (payload.gallery_images && payload.gallery_images.length > 0) {
+            payload.image_url = payload.gallery_images[0];
+        } else {
             delete payload.gallery_images;
         }
         if (String(payload.title || '').toLowerCase().includes('midori')) {
@@ -1195,10 +1248,28 @@
     }
 
     async function apiUpdateProperty(id, property) {
+        window.__urbanLastPropertyError = '';
         let updated = null;
         const safePayload = { ...(property || {}) };
+        ['subdivision_name', 'address', 'city', 'province', 'title_status', 'utilities'].forEach((k) => {
+            if (safePayload[k] !== undefined && safePayload[k] !== null) {
+                safePayload[k] = String(safePayload[k]).trim();
+            }
+        });
         if (safePayload.image_url !== undefined) {
-            safePayload.image_url = sanitizeImageUrl(safePayload.image_url, 'assets/images/property1.jpg');
+            safePayload.image_url = normalizePropertyMediaUrl(safePayload.image_url, 'assets/images/property1.jpg');
+        }
+        if (Array.isArray(safePayload.gallery_images)) {
+            const seenGallery = new Set();
+            safePayload.gallery_images = safePayload.gallery_images
+                .map(u => normalizePropertyMediaUrl(u, ''))
+                .filter(u => {
+                    if (!u || seenGallery.has(u)) return false;
+                    seenGallery.add(u);
+                    return true;
+                })
+                .slice(0, 20);
+            safePayload.image_url = safePayload.gallery_images[0] || 'assets/images/property1.jpg';
         }
 
         if (isLocalBackendReachableHost()) {
@@ -1210,9 +1281,14 @@
                 if (localRes.ok) {
                     updated = await localRes.json();
                 } else {
+                    const errBody = await localRes.json().catch(() => ({}));
+                    const errMsg = errBody.detail || errBody.error || errBody.message || `HTTP ${localRes.status}`;
+                    window.__urbanLastPropertyError = String(errMsg);
+                    console.warn('Local backend property update rejected:', errMsg);
                     return null;
                 }
             } catch (e) {
+                window.__urbanLastPropertyError = String(e.message || 'Network error');
                 console.warn('Local backend property update notice:', e);
                 return null;
             }
@@ -1226,9 +1302,14 @@
                     const data = await res.json().catch(() => ({}));
                     updated = extractApiObjectPayload(data, 'property');
                 } else {
+                    const errBody = await res.json().catch(() => ({}));
+                    const errMsg = errBody.error || errBody.message || errBody.detail || `HTTP ${res.status}`;
+                    window.__urbanLastPropertyError = String(errMsg);
+                    console.warn(`Hosted update rejected for property #${id}:`, errMsg);
                     return null;
                 }
             } catch (err) {
+                window.__urbanLastPropertyError = String(err.message || 'Network error');
                 console.warn(`Hosted update notice for property #${id}:`, err.message);
                 return null;
             }
@@ -1243,7 +1324,7 @@
                 if (Array.isArray(list) && list.length > 0) {
                     const idx = list.findIndex(p => String(p.id) === String(id));
                     if (idx !== -1) {
-                        list[idx] = { ...list[idx], ...safePayload };
+                        list[idx] = { ...list[idx], ...safePayload, ...(typeof updated === 'object' ? updated : {}) };
                         persistPropertyListToCache(key, list);
                     }
                 }
@@ -4334,6 +4415,7 @@
 
     window.apiGetProperties = apiGetProperties;
     window.apiGetPropertyById = apiGetPropertyById;
+    window.apiUploadPropertyImage = apiUploadPropertyImage;
     window.apiAddProperty = apiAddProperty;
     window.apiUpdateProperty = apiUpdateProperty;
     window.apiArchiveProperty = apiArchiveProperty;

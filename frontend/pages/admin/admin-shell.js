@@ -1297,16 +1297,7 @@
     };
 
     function normalizeAdminAccreditedList(rawList) {
-        return (Array.isArray(rawList) ? rawList : []).filter(p => !window.isDeprecatedDemoProperty(p)).map(p => {
-            if (!p) return p;
-            const t = (p.title || p.name || p.propertyName || '').toLowerCase().trim();
-            if (t.includes('suerte')) p.title = 'Casasuerte';
-            else if (t.includes('kathleen')) p.title = 'Kathleen - Place 5';
-            else if (t.includes('benecia')) p.title = 'Benecia Single-Attached';
-            else if (t.includes('amore')) p.title = 'Amore Classico';
-            else if (t.includes('midori')) p.title = 'Midori Mid-Rise Condo – Zone 1';
-            return p;
-        });
+        return (Array.isArray(rawList) ? rawList : []).filter(p => p && !window.isDeprecatedDemoProperty(p));
     }
 
     /**
@@ -1378,6 +1369,321 @@
         }
     }
     window.isMainAdminEmail = isMainAdminEmail;
+
+    // ---------------------------------------------------------
+    // 7. CUSTOM ANIMATED ADMIN SELECT DROPDOWNS
+    // ---------------------------------------------------------
+    const ADMIN_SELECT_ICONS = {
+        type: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
+        status: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>',
+        title: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>'
+    };
+
+    let activeAdminSelectMenu = null;
+    let adminSelectListenersAttached = false;
+
+    function closeAllAdminSelects(restoreFocus = false) {
+        if (!activeAdminSelectMenu) return;
+        const { trigger, menuEl } = activeAdminSelectMenu;
+        activeAdminSelectMenu = null;
+        if (menuEl && menuEl.parentNode) {
+            menuEl.remove();
+        }
+        if (trigger) {
+            trigger.classList.remove("is-open");
+            trigger.setAttribute("aria-expanded", "false");
+            if (restoreFocus && typeof trigger.focus === "function") {
+                trigger.focus();
+            }
+        }
+    }
+
+    function ensureAdminSelectGlobalListeners() {
+        if (adminSelectListenersAttached) return;
+        adminSelectListenersAttached = true;
+
+        document.addEventListener("click", (e) => {
+            if (!activeAdminSelectMenu) return;
+            const { wrap, menuEl } = activeAdminSelectMenu;
+            if ((wrap && wrap.contains(e.target)) || (menuEl && menuEl.contains(e.target))) {
+                return;
+            }
+            closeAllAdminSelects(false);
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (!activeAdminSelectMenu) return;
+            const state = activeAdminSelectMenu;
+            const optionBtns = Array.from(state.menuEl.querySelectorAll(".us-admin-select-option"));
+
+            if (e.key === "Escape") {
+                e.preventDefault();
+                closeAllAdminSelects(true);
+                return;
+            }
+            if (e.key === "Tab") {
+                closeAllAdminSelects(false);
+                return;
+            }
+            if (optionBtns.length === 0) return;
+
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                const delta = e.key === "ArrowDown" ? 1 : -1;
+                state.activeIndex = (state.activeIndex + delta + optionBtns.length) % optionBtns.length;
+                optionBtns.forEach((btn, idx) => btn.classList.toggle("is-active", idx === state.activeIndex));
+                optionBtns[state.activeIndex].scrollIntoView({ block: "nearest" });
+            } else if (e.key === "Home") {
+                e.preventDefault();
+                state.activeIndex = 0;
+                optionBtns.forEach((btn, idx) => btn.classList.toggle("is-active", idx === 0));
+                optionBtns[0].scrollIntoView({ block: "nearest" });
+            } else if (e.key === "End") {
+                e.preventDefault();
+                state.activeIndex = optionBtns.length - 1;
+                optionBtns.forEach((btn, idx) => btn.classList.toggle("is-active", idx === state.activeIndex));
+                optionBtns[state.activeIndex].scrollIntoView({ block: "nearest" });
+            } else if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                const chosen = optionBtns[state.activeIndex];
+                if (chosen) chosen.click();
+            }
+        });
+
+        window.addEventListener("resize", () => {
+            closeAllAdminSelects(false);
+        });
+
+        window.addEventListener("scroll", (e) => {
+            if (!activeAdminSelectMenu) return;
+            if (activeAdminSelectMenu.menuEl && activeAdminSelectMenu.menuEl.contains(e.target)) {
+                return;
+            }
+            closeAllAdminSelects(false);
+        }, true);
+    }
+
+    function enhanceAdminSelect(selectEl, options = {}) {
+        if (!selectEl || selectEl.dataset.usAdminSelect === "1") return null;
+        ensureAdminSelectGlobalListeners();
+
+        selectEl.dataset.usAdminSelect = "1";
+        selectEl.classList.add("us-admin-select-source");
+        selectEl.tabIndex = -1;
+        selectEl.setAttribute("aria-hidden", "true");
+
+        const wrap = document.createElement("div");
+        wrap.className = "us-admin-select-wrap";
+        selectEl.parentNode.insertBefore(wrap, selectEl);
+        wrap.appendChild(selectEl);
+
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "us-admin-select-trigger";
+        trigger.setAttribute("aria-haspopup", "listbox");
+        trigger.setAttribute("aria-expanded", "false");
+        if (selectEl.id) {
+            trigger.setAttribute("data-select-for", selectEl.id);
+        }
+
+        const iconSvg = options.icon && ADMIN_SELECT_ICONS[options.icon] ? ADMIN_SELECT_ICONS[options.icon] : "";
+
+        const leftSpan = document.createElement("span");
+        leftSpan.className = "us-admin-select-left";
+
+        if (iconSvg) {
+            const iconSpan = document.createElement("span");
+            iconSpan.className = "us-admin-select-icon";
+            iconSpan.setAttribute("aria-hidden", "true");
+            iconSpan.innerHTML = iconSvg;
+            leftSpan.appendChild(iconSpan);
+        }
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "us-admin-select-value us-admin-select-label";
+        leftSpan.appendChild(labelSpan);
+
+        const chevronWrap = document.createElement("span");
+        chevronWrap.className = "us-admin-select-chevron";
+        chevronWrap.setAttribute("aria-hidden", "true");
+        chevronWrap.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+        trigger.append(leftSpan, chevronWrap);
+        wrap.appendChild(trigger);
+
+        function syncTrigger() {
+            const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+            const text = selectedOpt ? selectedOpt.textContent.trim() : "";
+            const val = selectEl.value || "";
+            labelSpan.textContent = text || "Select an option";
+            trigger.classList.toggle("is-placeholder", val === "");
+            trigger.disabled = Boolean(selectEl.disabled);
+        }
+
+        function openMenu() {
+            if (selectEl.disabled) return;
+            closeAllAdminSelects(false);
+
+            const menuEl = document.createElement("div");
+            menuEl.className = "us-admin-select-menu";
+            menuEl.setAttribute("role", "listbox");
+
+            const listEl = document.createElement("div");
+            listEl.className = "us-admin-select-list";
+
+            const opts = Array.from(selectEl.options);
+            const currentVal = selectEl.value;
+            let initialActive = 0;
+
+            opts.forEach((opt, idx) => {
+                const isSelected = opt.value === currentVal;
+                if (isSelected) initialActive = idx;
+
+                const optBtn = document.createElement("button");
+                optBtn.type = "button";
+                optBtn.className = "us-admin-select-option"
+                    + (isSelected ? " is-selected is-active" : "")
+                    + (opt.value === "" ? " is-placeholder-option" : "");
+                optBtn.setAttribute("role", "option");
+                optBtn.setAttribute("aria-selected", String(isSelected));
+                optBtn.dataset.value = opt.value;
+                if (opt.disabled) optBtn.disabled = true;
+
+                const textSpan = document.createElement("span");
+                textSpan.className = "us-admin-select-option-label";
+                textSpan.textContent = opt.textContent.trim();
+
+                const checkSpan = document.createElement("span");
+                checkSpan.className = "us-admin-select-check";
+                checkSpan.setAttribute("aria-hidden", "true");
+                if (opt.value !== "") {
+                    checkSpan.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                }
+
+                optBtn.append(textSpan, checkSpan);
+                optBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (optBtn.disabled) return;
+                    const changed = selectEl.value !== opt.value;
+                    selectEl.value = opt.value;
+                    trigger.classList.remove("is-invalid");
+                    syncTrigger();
+                    closeAllAdminSelects(true);
+                    if (changed) {
+                        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                });
+
+                listEl.appendChild(optBtn);
+            });
+
+            menuEl.appendChild(listEl);
+            document.body.appendChild(menuEl);
+
+            const rect = trigger.getBoundingClientRect();
+            const width = Math.min(Math.max(rect.width, 200), window.innerWidth - 24);
+            const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+            menuEl.style.width = width + "px";
+            menuEl.style.left = left + "px";
+
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            const spaceAbove = rect.top - 12;
+            const naturalHeight = menuEl.offsetHeight || 220;
+
+            if (spaceBelow < Math.min(naturalHeight, 260) && spaceAbove > spaceBelow) {
+                menuEl.classList.add("is-flipped");
+                menuEl.style.top = "auto";
+                menuEl.style.bottom = (window.innerHeight - rect.top + 6) + "px";
+                listEl.style.maxHeight = Math.min(260, Math.max(140, spaceAbove - 12)) + "px";
+            } else {
+                menuEl.style.bottom = "auto";
+                menuEl.style.top = (rect.bottom + 6) + "px";
+                listEl.style.maxHeight = Math.min(260, Math.max(140, spaceBelow - 12)) + "px";
+            }
+
+            trigger.classList.add("is-open");
+            trigger.setAttribute("aria-expanded", "true");
+
+            activeAdminSelectMenu = {
+                selectEl,
+                wrap,
+                trigger,
+                menuEl,
+                activeIndex: initialActive
+            };
+
+            const selectedRow = listEl.children[initialActive];
+            if (selectedRow && typeof selectedRow.scrollIntoView === "function") {
+                selectedRow.scrollIntoView({ block: "nearest" });
+            }
+        }
+
+        trigger.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (activeAdminSelectMenu && activeAdminSelectMenu.selectEl === selectEl) {
+                closeAllAdminSelects(false);
+            } else {
+                openMenu();
+            }
+        });
+
+        trigger.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
+                if (!activeAdminSelectMenu || activeAdminSelectMenu.selectEl !== selectEl) {
+                    e.preventDefault();
+                    openMenu();
+                }
+            }
+        });
+
+        selectEl._urbanSelectSync = syncTrigger;
+        selectEl._urbanSelectTrigger = trigger;
+        selectEl.addEventListener("change", () => {
+            trigger.classList.remove("is-invalid");
+            syncTrigger();
+        });
+        selectEl.addEventListener("invalid", (e) => {
+            e.preventDefault();
+            trigger.classList.add("is-invalid");
+        });
+
+        if (selectEl.form) {
+            selectEl.form.addEventListener("reset", () => {
+                window.setTimeout(() => {
+                    trigger.classList.remove("is-invalid");
+                    syncTrigger();
+                }, 0);
+            });
+        }
+
+        syncTrigger();
+        return { selectEl, trigger, sync: syncTrigger };
+    }
+
+    function enhanceAllAdminSelects(root = document, iconMap = {}) {
+        const scope = root && typeof root.querySelectorAll === "function" ? root : document;
+        const results = [];
+        scope.querySelectorAll("select").forEach((sel) => {
+            const icon = sel.id && iconMap[sel.id] ? iconMap[sel.id] : "";
+            const res = enhanceAdminSelect(sel, { icon });
+            if (res) results.push(res);
+        });
+        return results;
+    }
+
+    function syncAdminSelect(selectEl) {
+        if (selectEl && typeof selectEl._urbanSelectSync === "function") {
+            selectEl._urbanSelectSync();
+        }
+    }
+
+    window.UrbanAdminSelect = {
+        enhance: enhanceAdminSelect,
+        enhanceAll: enhanceAllAdminSelects,
+        sync: syncAdminSelect,
+        closeAll: closeAllAdminSelects
+    };
 
     // Initialize on DOM Ready
     if (document.readyState === "loading") {

@@ -120,15 +120,6 @@ async function loadSavedProperties() {
             if (!p) return false;
             const t = (p.title || p.name || p.propertyName || '').toLowerCase().trim();
             return Boolean(t) && !legacyDemo.has(t);
-        }).map(p => {
-            if (!p) return p;
-            const t = (p.title || p.name || p.propertyName || '').toLowerCase().trim();
-            if (t.includes('suerte')) p.title = 'Casasuerte';
-            else if (t.includes('kathleen')) p.title = 'Kathleen - Place 5';
-            else if (t.includes('benecia')) p.title = 'Benecia Single-Attached';
-            else if (t.includes('amore')) p.title = 'Amore Classico';
-            else if (t.includes('midori')) p.title = 'Midori Mid-Rise Condo – Zone 1';
-            return p;
         });
     }
 

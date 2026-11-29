@@ -105,6 +105,10 @@ def init_db():
         CREATE TABLE IF NOT EXISTS properties (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
+            subdivision_name TEXT DEFAULT '',
+            address TEXT DEFAULT '',
+            city TEXT DEFAULT '',
+            province TEXT DEFAULT 'Cavite',
             location TEXT NOT NULL,
             property_type TEXT NOT NULL,
             price REAL NOT NULL,
@@ -115,6 +119,8 @@ def init_db():
             carports INTEGER DEFAULT 1,
             storeys INTEGER DEFAULT 2,
             status TEXT DEFAULT 'Available',
+            title_status TEXT DEFAULT 'Clean Title',
+            utilities TEXT DEFAULT '',
             image_url TEXT,
             description TEXT,
             amenities TEXT DEFAULT '',
@@ -133,6 +139,18 @@ def init_db():
         cursor.execute("ALTER TABLE properties ADD COLUMN storeys INTEGER DEFAULT 2")
     if "amenities" not in existing_cols:
         cursor.execute("ALTER TABLE properties ADD COLUMN amenities TEXT DEFAULT ''")
+    if "subdivision_name" not in existing_cols:
+        cursor.execute("ALTER TABLE properties ADD COLUMN subdivision_name TEXT DEFAULT ''")
+    if "address" not in existing_cols:
+        cursor.execute("ALTER TABLE properties ADD COLUMN address TEXT DEFAULT ''")
+    if "city" not in existing_cols:
+        cursor.execute("ALTER TABLE properties ADD COLUMN city TEXT DEFAULT ''")
+    if "province" not in existing_cols:
+        cursor.execute("ALTER TABLE properties ADD COLUMN province TEXT DEFAULT 'Cavite'")
+    if "title_status" not in existing_cols:
+        cursor.execute("ALTER TABLE properties ADD COLUMN title_status TEXT DEFAULT 'Clean Title'")
+    if "utilities" not in existing_cols:
+        cursor.execute("ALTER TABLE properties ADD COLUMN utilities TEXT DEFAULT ''")
 
     # 2b. Property Images Table (multi-photo gallery slides for listings)
     cursor.execute("""

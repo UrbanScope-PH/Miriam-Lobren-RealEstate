@@ -58,6 +58,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     flex-shrink: 0;
 
     padding: 11px 17px;
@@ -81,6 +82,10 @@
         background: var(--light-green);
         border-color: var(--green-border-soft);
     }
+}
+
+.back-btn svg {
+    flex-shrink: 0;
 }
 
 
@@ -420,6 +425,11 @@
 
     width: 100%;
     margin-top: 25px;
+}
+
+.image-preview.us-gallery-host {
+    display: block;
+    margin-top: 0;
 }
 
 .preview-item {
@@ -815,6 +825,11 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
         margin-top: 14px;
+    }
+
+    .image-preview.us-gallery-host {
+        display: block;
+        margin-top: 0;
     }
 
     .preview-item {

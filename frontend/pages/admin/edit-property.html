@@ -206,8 +206,11 @@
                 </div>
 
                 <a href="propertylist.html" class="back-btn">
-                    <span aria-hidden="true">←</span>
-                    Back to Properties
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 12H5"></path>
+                        <path d="m12 19-7-7 7-7"></path>
+                    </svg>
+                    <span class="back-btn-label">Back to Properties</span>
                 </a>
             </div>
 
@@ -224,24 +227,39 @@
                     </div>
 
                     <div class="form-content">
-                        <div class="form-group full-width">
-                            <label for="property-name">
-                                Property Name <span class="required">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                id="property-name"
-                                name="property-name"
-                                placeholder="Enter property name"
-                                autocomplete="off"
-                                required
-                            >
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="property-name">
+                                    Property Name <span class="required">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="property-name"
+                                    name="property-name"
+                                    placeholder="Enter property name"
+                                    autocomplete="off"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="subdivision-name">
+                                    Subdivision / Project Name
+                                </label>
+                                <input
+                                    type="text"
+                                    id="subdivision-name"
+                                    name="subdivision-name"
+                                    placeholder="e.g. Lancaster New City, Casasuerte"
+                                    autocomplete="off"
+                                >
+                            </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="location">
-                                    Location <span class="required">*</span>
+                                    Location Summary <span class="required">*</span>
                                 </label>
                                 <input
                                     type="text"
@@ -269,6 +287,41 @@
                                     <option value="Other">Other</option>
                                 </select>
                             </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="city">City / Municipality</label>
+                                <input
+                                    type="text"
+                                    id="city"
+                                    name="city"
+                                    placeholder="e.g. Trece Martires City, Las Piñas City"
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="province">Province / Region</label>
+                                <input
+                                    type="text"
+                                    id="province"
+                                    name="province"
+                                    placeholder="e.g. Cavite, Metro Manila"
+                                    autocomplete="off"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="address">Complete Street / Barangay Address</label>
+                            <input
+                                type="text"
+                                id="address"
+                                name="address"
+                                placeholder="e.g. Block 4 Lot 12, Brgy. San Agustin, Trece Martires City, Cavite"
+                                autocomplete="off"
+                            >
                         </div>
 
                         <div class="form-row">
@@ -312,11 +365,63 @@
                         <div class="section-icon">▤</div>
                         <div>
                             <h2>Property Details</h2>
-                            <p>Update the property size and description.</p>
+                            <p>Update property specifications, legal title details, amenities, and description.</p>
                         </div>
                     </div>
 
                     <div class="form-content">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="bedrooms">Bedrooms</label>
+                                <input
+                                    type="number"
+                                    id="bedrooms"
+                                    name="bedrooms"
+                                    min="0"
+                                    placeholder="e.g. 3"
+                                    inputmode="numeric"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="bathrooms">Bathrooms</label>
+                                <input
+                                    type="number"
+                                    id="bathrooms"
+                                    name="bathrooms"
+                                    min="0"
+                                    placeholder="e.g. 2"
+                                    inputmode="numeric"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="carports">Carports / Garage</label>
+                                <input
+                                    type="number"
+                                    id="carports"
+                                    name="carports"
+                                    min="0"
+                                    placeholder="e.g. 1"
+                                    inputmode="numeric"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="storeys">Storeys</label>
+                                <input
+                                    type="number"
+                                    id="storeys"
+                                    name="storeys"
+                                    min="1"
+                                    placeholder="e.g. 2"
+                                    inputmode="numeric"
+                                >
+                            </div>
+                        </div>
+
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="lot-area">Lot Area</label>
@@ -349,6 +454,43 @@
                             </div>
                         </div>
 
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="title-status">Title / Ownership Status</label>
+                                <select id="title-status" name="title-status">
+                                    <option value="Clean Title">Clean Title</option>
+                                    <option value="Transfer Certificate of Title (TCT)">Transfer Certificate of Title (TCT)</option>
+                                    <option value="Condominium Certificate of Title (CCT)">Condominium Certificate of Title (CCT)</option>
+                                    <option value="Pre-Selling / Mother Title">Pre-Selling / Mother Title</option>
+                                    <option value="Tax Declaration">Tax Declaration</option>
+                                    <option value="Other / Contact Agent">Other / Contact Agent</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="utilities">Utilities &amp; Connectivity</label>
+                                <input
+                                    type="text"
+                                    id="utilities"
+                                    name="utilities"
+                                    placeholder="e.g. Meralco Electric, Maynilad/PrimeWater, Fiber Ready"
+                                    autocomplete="off"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="amenities">Amenities &amp; Key Features</label>
+                            <input
+                                type="text"
+                                id="amenities"
+                                name="amenities"
+                                placeholder="e.g. 24/7 Security, Clubhouse, Swimming Pool, Built-in Garage"
+                                autocomplete="off"
+                            >
+                            <small class="field-note">Separate multiple amenities with commas.</small>
+                        </div>
+
                         <div class="form-group full-width">
                             <label for="description">Property Description</label>
                             <textarea
@@ -368,15 +510,15 @@
                         <div class="section-icon">▧</div>
                         <div>
                             <h2>Property Images</h2>
-                            <p>View the current images or select replacements.</p>
+                            <p>Manage listing photos. Photo #1 is shown on the homepage; the rest appear when clients open the property.</p>
                         </div>
                     </div>
 
                     <div class="form-content">
                         <div class="image-section">
                             <div class="image-section-heading">
-                                <h3>Current Images</h3>
-                                <span class="image-status">Saved listing images</span>
+                                <h3>Property Photos</h3>
+                                <span class="image-status" id="editImageStatus">Saved listing images</span>
                             </div>
 
                             <div class="current-image">
@@ -390,8 +532,8 @@
 
                         <div class="upload-area">
                             <div class="upload-symbol">↑</div>
-                            <h3>Replace Property Images</h3>
-                            <p>Select one or more image files from your device.</p>
+                            <h3>Add More Photos</h3>
+                            <p>Drag and drop photos here or choose one or more files to add to this listing.</p>
 
                             <input
                                 type="file"
@@ -402,12 +544,12 @@
                             >
 
                             <label for="property-images" class="upload-btn">
-                                Choose New Images
+                                Add Photos
                             </label>
 
                             <small class="upload-note">
-                                Leave this empty to keep the current images.
-                                Selecting new images replaces the current image set.
+                                PNG, JPEG, or WebP • Max 5 MB per photo • Up to 20 photos.
+                                Drag or use the arrows above to change photo order; Photo #1 is the homepage cover.
                             </small>
                         </div>
                     </div>
@@ -427,6 +569,7 @@
 
     <script src="../../shared/js/supabase.js"></script>
     <script src="admin-shell.js"></script>
+    <script src="property-gallery.js"></script>
     <script src="edit-property.js"></script>
 
 </body>

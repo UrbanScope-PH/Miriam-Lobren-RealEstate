@@ -331,12 +331,13 @@ _RELATIVE_ASSET_RE = re.compile(r"^assets/images/[A-Za-z0-9._/\-]+$")
 def sanitize_image_url(
     raw_value: Optional[str],
     *,
-    max_data_url_bytes: int = 3 * 1024 * 1024,
+    max_data_url_bytes: int = 7 * 1024 * 1024,
+    max_decoded_bytes: int = 5 * 1024 * 1024,
     default: str = "",
 ) -> str:
     """
     Accept ONLY relative `assets/images/...` paths, HTTPS URLs, or PNG/JPEG/WebP data URIs.
-    Rejects SVG data URIs, javascript:, vbscript:, HTML URIs, and path traversal.
+    Rejects SVG data URIs, javascript:, vbscript:, HTML URIs, oversized uploads (>5MB), and path traversal.
     """
     val = (raw_value or "").strip()
     if not val:
@@ -351,6 +352,13 @@ def sanitize_image_url(
     if lower.startswith("data:image/"):
         if not _IMAGE_DATA_URL_RE.match(val):
             raise ValueError("Only PNG, JPEG, and WebP images are permitted.")
+        b64 = re.sub(r"\s+", "", val.split(",", 1)[1])
+        padding = 2 if b64.endswith("==") else (1 if b64.endswith("=") else 0)
+        decoded_bytes = (len(b64) * 3) // 4 - padding
+        if decoded_bytes <= 0:
+            raise ValueError("Image file is empty.")
+        if decoded_bytes > max_decoded_bytes:
+            raise ValueError("Each photo must be 5 MB or smaller.")
         return val
 
     if lower.startswith("https://"):

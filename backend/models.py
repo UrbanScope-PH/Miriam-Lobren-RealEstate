@@ -143,6 +143,10 @@ class AuthResponse(BaseModel):
 
 class PropertyCreate(BaseModel):
     title: str = Field(..., min_length=2, max_length=160, description="Listing title")
+    subdivision_name: Optional[str] = Field(default="", max_length=160)
+    address: Optional[str] = Field(default="", max_length=300)
+    city: Optional[str] = Field(default="", max_length=100)
+    province: Optional[str] = Field(default="Cavite", max_length=100)
     location: str = Field(..., min_length=2, max_length=200, description="Property city and location")
     property_type: str = Field(..., min_length=2, max_length=80, description="Property type")
     price: float = Field(..., gt=0, le=10000000000, description="Selling price in Philippine Pesos")
@@ -153,8 +157,10 @@ class PropertyCreate(BaseModel):
     carports: Optional[int] = Field(default=1, ge=0, le=50, description="Car parking slots / carport")
     storeys: Optional[int] = Field(default=2, ge=1, le=200, description="Number of storeys/floors")
     status: Optional[str] = Field(default="Available", max_length=40)
-    image_url: Optional[str] = Field(default="assets/images/property1.jpg", max_length=4500000)
-    gallery_images: Optional[List[str]] = Field(default=None, max_length=10)
+    title_status: Optional[str] = Field(default="Clean Title", max_length=100)
+    utilities: Optional[str] = Field(default="", max_length=300)
+    image_url: Optional[str] = Field(default="assets/images/property1.jpg", max_length=7000000)
+    gallery_images: Optional[List[str]] = Field(default=None, max_length=20)
     description: Optional[str] = Field(default="", max_length=5000)
     amenities: Optional[str] = Field(default="", max_length=2000, description="Key features and amenities")
 
@@ -163,7 +169,12 @@ class PropertyCreate(BaseModel):
     def validate_image(cls, v: Optional[str]) -> Optional[str]:
         if v is None:
             return "assets/images/property1.jpg"
-        return sanitize_image_url(v, max_data_url_bytes=3 * 1024 * 1024, default="assets/images/property1.jpg")
+        return sanitize_image_url(
+            v,
+            max_data_url_bytes=7 * 1024 * 1024,
+            max_decoded_bytes=5 * 1024 * 1024,
+            default="assets/images/property1.jpg",
+        )
 
     @field_validator("gallery_images")
     @classmethod
@@ -172,8 +183,13 @@ class PropertyCreate(BaseModel):
             return None
         cleaned: List[str] = []
         seen = set()
-        for item in vals[:10]:
-            safe = sanitize_image_url(item, max_data_url_bytes=3 * 1024 * 1024, default="")
+        for item in vals[:20]:
+            safe = sanitize_image_url(
+                item,
+                max_data_url_bytes=7 * 1024 * 1024,
+                max_decoded_bytes=5 * 1024 * 1024,
+                default="",
+            )
             if safe and safe not in seen:
                 seen.add(safe)
                 cleaned.append(safe)
@@ -182,6 +198,10 @@ class PropertyCreate(BaseModel):
 
 class PropertyUpdate(BaseModel):
     title: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    subdivision_name: Optional[str] = Field(default=None, max_length=160)
+    address: Optional[str] = Field(default=None, max_length=300)
+    city: Optional[str] = Field(default=None, max_length=100)
+    province: Optional[str] = Field(default=None, max_length=100)
     location: Optional[str] = Field(default=None, min_length=2, max_length=200)
     property_type: Optional[str] = Field(default=None, min_length=2, max_length=80)
     price: Optional[float] = Field(default=None, gt=0, le=10000000000)
@@ -192,7 +212,10 @@ class PropertyUpdate(BaseModel):
     carports: Optional[int] = Field(default=None, ge=0, le=50)
     storeys: Optional[int] = Field(default=None, ge=1, le=200)
     status: Optional[str] = Field(default=None, max_length=40)
-    image_url: Optional[str] = Field(default=None, max_length=4500000)
+    title_status: Optional[str] = Field(default=None, max_length=100)
+    utilities: Optional[str] = Field(default=None, max_length=300)
+    image_url: Optional[str] = Field(default=None, max_length=7000000)
+    gallery_images: Optional[List[str]] = Field(default=None, max_length=20)
     description: Optional[str] = Field(default=None, max_length=5000)
     amenities: Optional[str] = Field(default=None, max_length=2000)
 
@@ -201,12 +224,40 @@ class PropertyUpdate(BaseModel):
     def validate_image(cls, v: Optional[str]) -> Optional[str]:
         if v is None:
             return None
-        return sanitize_image_url(v, max_data_url_bytes=3 * 1024 * 1024, default="assets/images/property1.jpg")
+        return sanitize_image_url(
+            v,
+            max_data_url_bytes=7 * 1024 * 1024,
+            max_decoded_bytes=5 * 1024 * 1024,
+            default="assets/images/property1.jpg",
+        )
+
+    @field_validator("gallery_images")
+    @classmethod
+    def validate_gallery_images(cls, vals: Optional[List[str]]) -> Optional[List[str]]:
+        if vals is None:
+            return None
+        cleaned: List[str] = []
+        seen = set()
+        for item in vals[:20]:
+            safe = sanitize_image_url(
+                item,
+                max_data_url_bytes=7 * 1024 * 1024,
+                max_decoded_bytes=5 * 1024 * 1024,
+                default="",
+            )
+            if safe and safe not in seen:
+                seen.add(safe)
+                cleaned.append(safe)
+        return cleaned
 
 
 class PropertyResponse(BaseModel):
     id: int
     title: str
+    subdivision_name: Optional[str] = ""
+    address: Optional[str] = ""
+    city: Optional[str] = ""
+    province: Optional[str] = "Cavite"
     location: str
     property_type: str
     price: float
@@ -217,6 +268,8 @@ class PropertyResponse(BaseModel):
     carports: Optional[int] = 1
     storeys: Optional[int] = 2
     status: Optional[str] = "Available"
+    title_status: Optional[str] = "Clean Title"
+    utilities: Optional[str] = ""
     image_url: Optional[str] = ""
     gallery_images: Optional[List[str]] = None
     description: Optional[str] = ""
