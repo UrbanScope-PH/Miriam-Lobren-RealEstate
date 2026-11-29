@@ -135,7 +135,7 @@ Listing catalog shown on the home page, property detail pages, and admin pages.
 | `floor_area` | REAL | `80` | m² — *added by migration* |
 | `carports` | INTEGER | `1` | *added by migration* |
 | `storeys` | INTEGER | `2` | *added by migration* |
-| `status` | TEXT | `'Available'` | Free text; `Sold` / `Sold Out` listings remain visible to clients but are excluded from property inquiry choices and rejected by inquiry submission checks. |
+| `status` | TEXT | `'Available'` | Stored value `'Available'`, `'Reserved'`, `'Sold'` (displayed in the UI as **Finished Project**), `'Under Review'`, or `'Archived'` (`20261129182000_add_archived_property_status.sql`); finished-project and archived listings block inquiry choices/submissions, and `'Archived'` listings are hidden from the homepage. |
 | `image_url` | TEXT | — | **Root-relative** path, e.g. `assets/images/property1.jpg` (relative to `frontend/`) |
 | `description` | TEXT | — | |
 | `amenities` | TEXT | `''` | **Comma-separated** list — *added by migration* |

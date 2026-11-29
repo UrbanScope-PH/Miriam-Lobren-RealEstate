@@ -663,9 +663,9 @@
 }
 
 .property-status-badge.badge-sold {
-    background: var(--danger-btn-bg);
+    background: var(--accent-warm-solid);
     color: #ffffff;
-    border: 1px solid rgba(254, 202, 202, 0.45);
+    border: 1px solid rgba(254, 243, 199, 0.45);
 }
 
 .listing-card.card-sold {

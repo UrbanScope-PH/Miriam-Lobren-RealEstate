@@ -122,11 +122,17 @@ def submit_inquiry(payload: InquiryCreate, request: Request):
             .replace("-", " ")
             .split()
         )
-        if property_status in {"sold", "sold out"}:
+        if property_status in {"sold", "sold out", "finished project"}:
             conn.close()
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="This property is sold out and is no longer accepting inquiries."
+                detail="This property is a finished project and is no longer accepting inquiries."
+            )
+        if property_status == "archived":
+            conn.close()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This property is archived and is no longer accepting inquiries."
             )
 
     # Always force initial inquiry status server-side to prevent status tampering

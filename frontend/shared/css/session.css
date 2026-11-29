@@ -1207,9 +1207,9 @@ html.dark-mode .status-badge.sold,
 html.dark-mode .status-badge.reserved,
 html[data-theme="dark"] .status-badge.sold,
 html[data-theme="dark"] .status-badge.reserved {
-    background-color: var(--danger-light) !important;
-    color: var(--danger-text) !important;
-    border: 1px solid var(--danger-border) !important;
+    background-color: var(--status-warning-bg) !important;
+    color: var(--status-warning-text) !important;
+    border: 1px solid var(--status-warning-border) !important;
 }
 
 html.dark-mode .s-icon-btn,

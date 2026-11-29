@@ -89,7 +89,8 @@ The canonical catalog contains 7 accredited properties synchronized across SQLit
 6. **Amore Classico – Benedetto Residences** (`amore-classico.html`)
 7. **Midori Mid-Rise Condo – Zone 1** (`midori.html`)
 
-- Sold properties remain visible with a **Sold Out** badge but block new inquiries.
+- Finished projects remain visible with a **Finished Project** badge (stored internally as `'Sold'`) and block new inquiries.
+- Properties are never hard-deleted via the UI or API — archiving sets `status = 'Archived'`, hides the listing from the homepage catalog and inquiry picker, and allows admins to filter or restore it anytime in `/pages/admin/propertylist.html`.
 - Additional admin-created listings render via dynamic `property-detail.html?id=<id>` and persist uploaded images in `property_images`.
 
 ---

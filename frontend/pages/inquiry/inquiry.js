@@ -196,9 +196,18 @@ function resolvePropImage(url) {
     return '../../' + url.replace(/^(\.\.\/)+/, '');
 }
 
+function isArchivedProperty(property) {
+    const status = String(property?.status || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+    return status === 'archived';
+}
+
 function isSoldOutProperty(property) {
     const status = String(property?.status || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
-    return status === 'sold' || status === 'sold out';
+    return status === 'sold' || status === 'sold out' || status === 'finished project';
+}
+
+function isClosedForInquiry(property) {
+    return isArchivedProperty(property) || isSoldOutProperty(property);
 }
 
 function switchInquiryMode(mode) {
@@ -462,7 +471,7 @@ async function loadPropertiesCatalog() {
         else if (title.includes('amore')) property.title = 'Amore Classico';
         else if (title.includes('midori')) property.title = 'Midori Mid-Rise Condo – Zone 1';
     });
-    loadedProperties = allLoadedProperties.filter(property => !isSoldOutProperty(property));
+    loadedProperties = allLoadedProperties.filter(property => !isClosedForInquiry(property));
 
     // Populate propertySelect dropdown
     renderAvailablePropertyOptions();
@@ -485,9 +494,12 @@ async function loadPropertiesCatalog() {
     }
 
     if (matched) {
-        if (isSoldOutProperty(matched)) {
+        if (isClosedForInquiry(matched)) {
             renderAvailablePropertyOptions();
-            setPropertySelection(null, `${matched.title || 'This property'} is sold out and is no longer accepting inquiries. Choose an available listing or switch to a general consultation.`);
+            const closedMsg = isArchivedProperty(matched)
+                ? `${matched.title || 'This property'} is currently archived and is no longer accepting inquiries. Choose an available listing or switch to a general consultation.`
+                : `${matched.title || 'This property'} is a finished project and is no longer accepting inquiries. Choose an available listing or switch to a general consultation.`;
+            setPropertySelection(null, closedMsg);
         } else {
             setPropertySelection(matched);
         }
@@ -516,14 +528,17 @@ function updatePropertyAvailability(property) {
     if (index >= 0) allLoadedProperties[index] = { ...allLoadedProperties[index], ...property };
     else allLoadedProperties.push(property);
 
-    loadedProperties = allLoadedProperties.filter(item => !isSoldOutProperty(item));
-    renderAvailablePropertyOptions(selectedProperty && !isSoldOutProperty(selectedProperty) ? selectedProperty.id : '');
+    loadedProperties = allLoadedProperties.filter(item => !isClosedForInquiry(item));
+    renderAvailablePropertyOptions(selectedProperty && !isClosedForInquiry(selectedProperty) ? selectedProperty.id : '');
 }
 
 function handleSoldOutSelection(property) {
     updatePropertyAvailability(property);
     const title = property?.title || selectedProperty?.title || 'This property';
-    setPropertySelection(null, `${title} is sold out and is no longer accepting inquiries. Choose an available listing or switch to a general consultation.`);
+    const closedMsg = isArchivedProperty(property)
+        ? `${title} is currently archived and is no longer accepting inquiries. Choose an available listing or switch to a general consultation.`
+        : `${title} is a finished project and is no longer accepting inquiries. Choose an available listing or switch to a general consultation.`;
+    setPropertySelection(null, closedMsg);
 }
 
 async function refreshSelectedPropertyAvailability() {
@@ -532,9 +547,14 @@ async function refreshSelectedPropertyAvailability() {
     try {
         const property = await apiGetPropertyById(selectedProperty.id);
         if (!property) return;
-        if (isSoldOutProperty(property)) {
+        if (isClosedForInquiry(property)) {
             handleSoldOutSelection(property);
-            showToastNotice('This property is sold out and can no longer receive inquiries.', true);
+            showToastNotice(
+                isArchivedProperty(property)
+                    ? 'This property is archived and can no longer receive inquiries.'
+                    : 'This property is a finished project and can no longer receive inquiries.',
+                true
+            );
             return;
         }
 
@@ -722,11 +742,16 @@ async function submitInquiry() {
             } catch (_) {}
         }
 
-        if (isSoldOutProperty(currentProperty)) {
+        if (isClosedForInquiry(currentProperty)) {
             handleSoldOutSelection(currentProperty);
             inquirySubmitInProgress = false;
             refreshInquiryCooldownUi();
-            showToastNotice('This property is sold out and can no longer receive inquiries.', true);
+            showToastNotice(
+                isArchivedProperty(currentProperty)
+                    ? 'This property is archived and can no longer receive inquiries.'
+                    : 'This property is a finished project and can no longer receive inquiries.',
+                true
+            );
             return;
         }
 

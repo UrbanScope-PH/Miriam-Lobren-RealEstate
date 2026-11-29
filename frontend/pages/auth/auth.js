@@ -153,9 +153,11 @@
 // 1. CAROUSEL, SLIDING & SWIPE/TAP LOGIC
 // ==========================================
 
-const totalRealSlides = 3;
-let trackIndex = 1; // 0 = clone 3, 1 = slide 1, 2 = slide 2, 3 = slide 3, 4 = clone 1
-let currentDot = 0; // 0, 1, 2
+const totalRealSlides = 5;
+const totalTrackSlides = totalRealSlides + 2;
+const slideStepPercent = 100 / totalTrackSlides;
+let trackIndex = 1; // 0 = clone 5, 1..5 = slides 1..5, 6 = clone 1
+let currentDot = 0; // 0..4
 let isAnimating = false;
 let slideTimer = null;
 
@@ -187,22 +189,21 @@ function nextSlide() {
     trackIndex++;
 
     // Calculate dot:
-    // When trackIndex = 2 -> dot 1
-    // When trackIndex = 3 -> dot 2
-    // When trackIndex = 4 (clone of slide 1) -> dot 0!
+    // When trackIndex = 2..5 -> dot 1..4
+    // When trackIndex = 6 (clone of slide 1) -> dot 0!
     let nextDot = (trackIndex - 1) % totalRealSlides;
     if (nextDot < 0) nextDot = totalRealSlides - 1;
     updateDots(nextDot);
 
     trackEl.style.transition = "transform 0.65s cubic-bezier(0.25, 1, 0.5, 1)";
-    trackEl.style.transform = `translateX(-${trackIndex * 20}%)`;
+    trackEl.style.transform = `translateX(-${trackIndex * slideStepPercent}%)`;
 
     setTimeout(() => {
         // Silently loop when reaching clone of slide 1
-        if (trackIndex === 4) {
+        if (trackIndex === totalRealSlides + 1) {
             trackEl.style.transition = "none";
             trackIndex = 1;
-            trackEl.style.transform = `translateX(-${trackIndex * 20}%)`;
+            trackEl.style.transform = `translateX(-${trackIndex * slideStepPercent}%)`;
             void trackEl.offsetHeight; // force DOM reflow
             trackEl.style.transition = "transform 0.65s cubic-bezier(0.25, 1, 0.5, 1)";
         }
@@ -225,22 +226,21 @@ function prevSlide() {
     trackIndex--;
 
     // Calculate dot:
-    // When trackIndex = 0 (clone of slide 3) -> dot 2!
-    // When trackIndex = 1 -> dot 0
-    // When trackIndex = 2 -> dot 1
+    // When trackIndex = 0 (clone of slide 5) -> dot 4!
+    // When trackIndex = 1..5 -> dot 0..4
     let prevDot = (trackIndex - 1) % totalRealSlides;
     if (prevDot < 0) prevDot = totalRealSlides - 1;
     updateDots(prevDot);
 
     trackEl.style.transition = "transform 0.65s cubic-bezier(0.25, 1, 0.5, 1)";
-    trackEl.style.transform = `translateX(-${trackIndex * 20}%)`;
+    trackEl.style.transform = `translateX(-${trackIndex * slideStepPercent}%)`;
 
     setTimeout(() => {
-        // Silently loop when reaching clone of slide 3
+        // Silently loop when reaching clone of slide 5
         if (trackIndex === 0) {
             trackEl.style.transition = "none";
-            trackIndex = 3;
-            trackEl.style.transform = `translateX(-${trackIndex * 20}%)`;
+            trackIndex = totalRealSlides;
+            trackEl.style.transform = `translateX(-${trackIndex * slideStepPercent}%)`;
             void trackEl.offsetHeight; // force DOM reflow
             trackEl.style.transition = "transform 0.65s cubic-bezier(0.25, 1, 0.5, 1)";
         }
@@ -274,7 +274,7 @@ function setSlide(targetDotIndex, e = null) {
     const trackEl = document.getElementById("slidesTrack");
     if (trackEl) {
         trackEl.style.transition = "transform 0.65s cubic-bezier(0.25, 1, 0.5, 1)";
-        trackEl.style.transform = `translateX(-${trackIndex * 20}%)`;
+        trackEl.style.transform = `translateX(-${trackIndex * slideStepPercent}%)`;
     }
 
     setTimeout(() => {
@@ -435,7 +435,7 @@ function initCarousel() {
     const trackEl = document.getElementById("slidesTrack");
     if (trackEl) {
         trackEl.style.transition = "none";
-        trackEl.style.transform = `translateX(-${trackIndex * 20}%)`;
+        trackEl.style.transform = `translateX(-${trackIndex * slideStepPercent}%)`;
         void trackEl.offsetHeight; // force reflow
         trackEl.style.transition = "transform 0.65s cubic-bezier(0.25, 1, 0.5, 1)";
     }

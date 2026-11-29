@@ -1064,9 +1064,9 @@
         if (!province) province = 'Cavite';
 
         let validStatus = property.status || 'Available';
-        if (!['Available', 'Reserved', 'Sold', 'Under Review'].includes(validStatus)) {
+        if (!['Available', 'Reserved', 'Sold', 'Under Review', 'Archived'].includes(validStatus)) {
             if (validStatus === 'Pending') validStatus = 'Under Review';
-            else if (validStatus === 'Unavailable') validStatus = 'Sold';
+            else if (validStatus === 'Unavailable' || String(validStatus).trim().toLowerCase() === 'finished project') validStatus = 'Sold';
             else validStatus = 'Available';
         }
 
@@ -1255,50 +1255,76 @@
         return updated;
     }
 
-    async function apiDeleteProperty(id) {
-        let deleted = false;
+    async function setPropertyArchiveState(id, archive = true) {
+        const targetStatus = archive ? 'Archived' : 'Available';
+        let updated = null;
+        let lastError = '';
 
         if (isLocalBackendReachableHost()) {
             try {
-                const localRes = await localApiFetch(`/properties/${encodeURIComponent(id)}`, {
-                    method: 'DELETE'
-                });
-                if (localRes.ok) deleted = true;
+                const endpoint = `/properties/${encodeURIComponent(id)}/${archive ? 'archive' : 'restore'}`;
+                const localRes = await localApiFetch(endpoint, { method: 'POST' });
+                if (localRes.ok) {
+                    const body = await localRes.json().catch(() => ({}));
+                    updated = body?.data || { id, status: targetStatus };
+                } else {
+                    const errBody = await localRes.json().catch(() => ({}));
+                    lastError = errBody?.detail || errBody?.error || '';
+                }
             } catch (e) {
-                console.warn('Local backend property delete notice:', e);
+                console.warn(`Local backend property ${archive ? 'archive' : 'restore'} notice:`, e);
             }
         } else {
             try {
                 const res = await hostedApiFetch('/api/properties', {
                     method: 'POST',
-                    body: JSON.stringify({ action: 'delete', id })
+                    body: JSON.stringify({ action: archive ? 'archive' : 'restore', id })
                 });
-                if (res.ok) deleted = true;
+                const body = await res.json().catch(() => ({}));
+                if (res.ok && body && body.success !== false) {
+                    updated = body.data || { id, status: targetStatus };
+                } else {
+                    lastError = body?.error || '';
+                }
             } catch (err) {
-                console.warn(`Hosted delete notice for property #${id}:`, err.message);
+                lastError = err?.message || '';
+                console.warn(`Hosted ${archive ? 'archive' : 'restore'} notice for property #${id}:`, err.message);
             }
         }
 
-        if (!deleted) return false;
+        if (!updated) {
+            if (lastError) throw new Error(lastError);
+            return false;
+        }
 
-        // Clean up local storage property caches
         try {
             ['cached_live_properties', 'urbanScopeProperties', 'properties'].forEach(key => {
                 const list = JSON.parse(localStorage.getItem(key) || '[]');
                 if (Array.isArray(list) && list.length > 0) {
-                    const targetProp = list.find(p => String(p.id) === String(id));
-                    if (targetProp && String(targetProp.title || targetProp.name || '').toLowerCase().includes('midori')) {
-                        localStorage.setItem('urbanscope_suppress_midori_sync', '1');
+                    const idx = list.findIndex(p => String(p.id) === String(id));
+                    if (idx !== -1) {
+                        list[idx] = { ...list[idx], ...(typeof updated === 'object' ? updated : {}), status: targetStatus };
+                        persistPropertyListToCache(key, list);
                     }
-                    const filtered = list.filter(p => String(p.id) !== String(id));
-                    persistPropertyListToCache(key, filtered);
                 }
             });
         } catch (e) {}
 
         invalidateReadCache('properties');
         emitPropertiesSyncSignal();
-        return deleted;
+        return true;
+    }
+
+    async function apiArchiveProperty(id) {
+        return setPropertyArchiveState(id, true);
+    }
+
+    async function apiRestoreProperty(id) {
+        return setPropertyArchiveState(id, false);
+    }
+
+    async function apiDeleteProperty(id) {
+        return apiArchiveProperty(id);
     }
 
     // ----------------------------------------------------------
@@ -1890,8 +1916,11 @@
                     return titleKey && (titleKey === inquiryTitleKey || titleKey.includes(inquiryTitleKey) || inquiryTitleKey.includes(titleKey));
                 });
                 const statusKey = String(matchedProperty?.status || '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
-                if (matchedProperty && (statusKey === 'sold' || statusKey === 'sold out')) {
-                    return { success: false, error: 'This property is sold out and is no longer accepting inquiries.' };
+                if (matchedProperty && statusKey === 'archived') {
+                    return { success: false, error: 'This property is archived and is no longer accepting inquiries.' };
+                }
+                if (matchedProperty && (statusKey === 'sold' || statusKey === 'sold out' || statusKey === 'finished project')) {
+                    return { success: false, error: 'This property is a finished project and is no longer accepting inquiries.' };
                 }
             } catch (err) {
                 console.warn('Unable to verify property availability before inquiry:', err.message);
@@ -4307,6 +4336,8 @@
     window.apiGetPropertyById = apiGetPropertyById;
     window.apiAddProperty = apiAddProperty;
     window.apiUpdateProperty = apiUpdateProperty;
+    window.apiArchiveProperty = apiArchiveProperty;
+    window.apiRestoreProperty = apiRestoreProperty;
     window.apiDeleteProperty = apiDeleteProperty;
     window.apiSubmitInquiry = apiSubmitInquiry;
     window.apiGetInquiries = apiGetInquiries;
