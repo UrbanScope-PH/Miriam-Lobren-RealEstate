@@ -407,61 +407,6 @@ html.detail-hydrating .detail-container {
     font-size: 18px;
 }
 
-.detail-info-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 14px;
-}
-
-.detail-info-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 14px 16px;
-    border-radius: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-xs, 0 1px 2px rgba(15, 31, 20, 0.05));
-    min-width: 0;
-}
-
-.detail-info-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: var(--light-green);
-    color: var(--green);
-    flex-shrink: 0;
-}
-
-.detail-info-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.detail-info-label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-
-.detail-info-value {
-    font-size: 14.5px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: var(--text-dark);
-    overflow-wrap: break-word;
-    word-break: break-word;
-}
-
 /* LOCATION & INQUIRY SECTION (PAGE 9) - Location map hidden per requirement */
 .location-inquiry-grid {
     display: flex;
@@ -822,16 +767,6 @@ html[data-auth-state="logged-in"] .inquiry-note,
 
     .details-section .amenities-grid ul:only-child {
         grid-column: 1 / -1;
-    }
-
-    .detail-info-grid {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-
-    .detail-info-item {
-        padding: 12px 14px;
-        gap: 12px;
     }
 
     .details-section .amenities-grid li {
@@ -1778,16 +1713,10 @@ html.dark-mode .carousel-arrow {
 }
 
 html.dark-mode .specs-bar,
-html.dark-mode .detail-info-item,
 html.dark-mode .inquiry-card {
     background: var(--surface);
     border-color: var(--border-color);
     box-shadow: var(--shadow);
-}
-
-html.dark-mode .detail-info-icon {
-    background: var(--light-green);
-    color: var(--green-300);
 }
 
 @media (hover: hover) and (pointer: fine) {
