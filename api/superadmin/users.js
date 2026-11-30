@@ -55,7 +55,16 @@ export default async function handler(req, res) {
             }
             const rows = await listRes.json().catch(() => []);
             const active = Array.isArray(rows)
-                ? rows.filter((u) => u && u.bio !== '__URBANSCOPE_DELETED__' && u.password_hash !== '__DELETED_ACCOUNT__' && !String(u.email || '').startsWith('deleted_')).map(sanitizeUser)
+                ? rows
+                    .filter((u) => {
+                        if (!u) return false;
+                        const emailLower = String(u.email || '').trim().toLowerCase();
+                        return u.bio !== '__URBANSCOPE_DELETED__'
+                            && u.password_hash !== '__DELETED_ACCOUNT__'
+                            && !emailLower.startsWith('deleted_')
+                            && !emailLower.endsWith('@example.com');
+                    })
+                    .map(sanitizeUser)
                 : [];
             return jsonResponse({ success: true, users: active }, 200, res);
         } catch (_) {

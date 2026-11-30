@@ -161,10 +161,12 @@
             }
 
             if (Array.isArray(users)) {
-                allUsers = users.map(u => ({
-                    ...u,
-                    role: normalizeRole(u.role, u.email)
-                }));
+                allUsers = users
+                    .filter(u => u && !String(u.email || '').trim().toLowerCase().endsWith('@example.com'))
+                    .map(u => ({
+                        ...u,
+                        role: normalizeRole(u.role, u.email)
+                    }));
                 refreshRoleFilterDropdown();
                 applyUserFilters();
             } else if (elements.usersTableBody) {

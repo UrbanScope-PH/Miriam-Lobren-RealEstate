@@ -83,7 +83,7 @@ def _pull_supabase_users_to_sqlite(force: bool = False) -> None:
         inserted_any = False
         for ru in remote_users:
             clean_email = (ru.get("email") or "").strip().lower()
-            if not clean_email or clean_email in local_emails:
+            if not clean_email or clean_email.endswith("@example.com") or clean_email in local_emails:
                 continue
             if ru.get("bio") == "__URBANSCOPE_DELETED__" or ru.get("password_hash") == "__DELETED_ACCOUNT__":
                 continue
@@ -380,17 +380,18 @@ def get_superadmin_overview(current_superadmin: dict = Depends(require_superadmi
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # User counts by role
-    cursor.execute("SELECT COUNT(*) FROM users")
+    # User counts by role (exclude deleted and @example.com legacy demo accounts)
+    active_user_filter = "COALESCE(bio, '') != '__URBANSCOPE_DELETED__' AND COALESCE(password_hash, '') != '__DELETED_ACCOUNT__' AND LOWER(email) NOT LIKE '%@example.com'"
+    cursor.execute(f"SELECT COUNT(*) FROM users WHERE {active_user_filter}")
     total_users = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM users WHERE role = 'superadmin'")
+    cursor.execute(f"SELECT COUNT(*) FROM users WHERE {active_user_filter} AND role = 'superadmin'")
     superadmin_count = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'")
+    cursor.execute(f"SELECT COUNT(*) FROM users WHERE {active_user_filter} AND role = 'admin'")
     admin_count = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM users WHERE role IN ('user', 'client') OR role IS NULL")
+    cursor.execute(f"SELECT COUNT(*) FROM users WHERE {active_user_filter} AND (role IN ('user', 'client') OR role IS NULL)")
     normal_users_count = cursor.fetchone()[0]
 
     # Properties stats
@@ -465,6 +466,7 @@ def get_user_directory(current_user: dict = Depends(require_main_admin)):
         FROM users
         WHERE COALESCE(bio, '') != '__URBANSCOPE_DELETED__'
           AND COALESCE(password_hash, '') != '__DELETED_ACCOUNT__'
+          AND LOWER(email) NOT LIKE '%@example.com'
         ORDER BY created_at DESC
     """)
     rows = cursor.fetchall()
@@ -483,6 +485,7 @@ def list_superadmin_users(current_superadmin: dict = Depends(require_superadmin)
         FROM users
         WHERE COALESCE(bio, '') != '__URBANSCOPE_DELETED__'
           AND COALESCE(password_hash, '') != '__DELETED_ACCOUNT__'
+          AND LOWER(email) NOT LIKE '%@example.com'
         ORDER BY id ASC
     """)
     rows = cursor.fetchall()
