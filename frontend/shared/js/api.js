@@ -2530,6 +2530,10 @@
         return false;
     }
 
+    function isExampleDemoAccount(u) {
+        return String(u?.email || '').trim().toLowerCase().endsWith('@example.com');
+    }
+
     function purgeInquiriesByEmailLocal(email, userId) {
         const clean = String(email || '').trim().toLowerCase();
         const strId = String(userId || '').trim();
@@ -2665,14 +2669,14 @@
                 if (localRes.ok) {
                     const body = await localRes.json().catch(() => []);
                     const list = Array.isArray(body) ? body : (Array.isArray(body?.users) ? body.users : []);
-                    return list.filter(u => !isUserRecordDeleted(u)).map(formatUserRecord);
+                    return list.filter(u => !isUserRecordDeleted(u) && !isExampleDemoAccount(u)).map(formatUserRecord);
                 }
             } else {
                 const res = await hostedApiFetch('/api/superadmin/users', { method: 'GET' });
                 if (res.ok) {
                     const data = await res.json().catch(() => ({}));
                     const list = extractApiArrayPayload(data, 'users');
-                    return list.filter(u => !isUserRecordDeleted(u)).map(formatUserRecord);
+                    return list.filter(u => !isUserRecordDeleted(u) && !isExampleDemoAccount(u)).map(formatUserRecord);
                 }
             }
         } catch (err) {
@@ -2711,7 +2715,7 @@
 
             if (Array.isArray(users)) {
                 const cleaned = users
-                    .filter(u => !isUserRecordDeleted(u))
+                    .filter(u => !isUserRecordDeleted(u) && !isExampleDemoAccount(u))
                     .map(formatUserRecord)
                     .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 
