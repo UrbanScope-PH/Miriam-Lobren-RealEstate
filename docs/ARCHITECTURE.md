@@ -90,7 +90,7 @@ The canonical catalog contains 7 accredited properties synchronized across SQLit
 7. **Midori Mid-Rise Condo – Zone 1** (`midori.html`)
 
 - Finished projects remain visible with a **Finished Project** badge (stored internally as `'Sold'`) and block new inquiries.
-- Properties are never hard-deleted via the UI or API — archiving sets `status = 'Archived'`, hides the listing from the homepage catalog and inquiry picker, and allows admins to filter or restore it anytime in `/pages/admin/propertylist.html`.
+- Properties are never hard-deleted via the UI or API — archiving sets `status = 'Archived'`, hides the listing from the homepage catalog and inquiry picker, cancels its nonterminal inquiries, and allows admins to filter or restore it anytime in `/pages/admin/propertylist.html`.
 - Additional admin-created listings render via dynamic `property-detail.html?id=<id>` and persist uploaded images in `property_images`.
 
 ---
@@ -122,6 +122,6 @@ The canonical catalog contains 7 accredited properties synchronized across SQLit
 
 - **Guest & Logged-In Inquiries:** Guests can submit inquiries without logging in (protected by honeypot, timing checks, distributed rate limits, and optional Turnstile). Logged-in clients get auto-filled contact fields and full tracking in `/pages/inquiry/history.html`.
 - **Dual-Mode Flow:** Homepage consultation CTAs open `#consultationIntentModal` offering *General Consultation / Question* (`?type=general`) or *Specific Property Inquiry* (`?type=property`).
-- **Status Workflow & Attribution:** Statuses are `Under Review`, `Approved`, `Completed`, and `Cancelled`. `inquiries.cancelled_by` (`'client'` | `'admin'` | `NULL`) drives `Cancelled by Client` vs `Cancelled by Admin` labels across Admin Dashboard, Client Inquiries, and Client Inquiry History.
-- **Notifications:** Approving an inquiry triggers non-blocking Resend email notifications plus near-real-time UI updates via `BroadcastChannel('urbanscope_notifications')`, short `READ_CACHE` TTLs, and scoped read-marking.
+- **Status Workflow & Attribution:** Inquiry statuses include `Under Review`, `Pending`, `Approved`, `Scheduled`, `Contacted`, `Completed`, and `Cancelled`. `inquiries.cancelled_by` (`'client'` | `'admin'` | `NULL`) drives `Cancelled by Client` vs `Cancelled by Admin` labels across Admin Dashboard, Client Inquiries, and Client Inquiry History. Archiving a listing cancels each related inquiry except `Completed`, `Closed`, or already `Cancelled` rows; hosted matching uses `property_id` or normalized property-title text, while SQLite matches the title and `Specific Property Inquiry: <title>` form.
+- **Notifications:** Inquiry approvals trigger non-blocking Resend email notifications. Archiving a listing creates a client cancellation notification for each newly cancelled inquiry and marks its unread admin notifications read/seen. Both flows sync near-real-time UI updates via `BroadcastChannel('urbanscope_notifications')`, short `READ_CACHE` TTLs, and scoped read-marking.
 - **Admin Dashboard Structure:** 5 KPI cards → `Inquiry Status` animated donut chart & `Recent Notifications` → `Property Viewing Calendar` (clickable agenda cards opening `#inquiryModal`) → `Recent Inquiries` (4-item preview + `View All Inquiries →` link to `clients.html`). Property table management lives on `/pages/admin/propertylist.html`.
