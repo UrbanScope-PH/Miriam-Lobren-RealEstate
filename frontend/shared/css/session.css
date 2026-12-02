@@ -27,6 +27,41 @@ html.auth-checking body {
     align-items: center;
 }
 
+/* Website help button mirrors the circular Admin help control. */
+.client-help-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    flex: 0 0 40px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-xs);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .client-help-nav-btn:hover {
+        background: var(--light-green);
+        border-color: var(--green);
+        color: var(--green);
+        transform: translateY(-1px);
+    }
+}
+
+.client-help-nav-btn:focus-visible {
+    outline: 3px solid var(--green-300);
+    outline-offset: 2px;
+}
+
 .client-notif-btn {
     position: relative;
     width: 40px;
@@ -896,7 +931,9 @@ html.dark-mode .history-topbar {
 
 html.dark-mode .theme-toggle-btn,
 html.dark-mode .client-notif-btn,
-html.dark-mode .profile-chip {
+html.dark-mode .client-help-nav-btn,
+html.dark-mode .profile-chip,
+html[data-theme="dark"] .client-help-nav-btn {
     background: var(--surface);
     border-color: var(--border-color);
     color: var(--text-dark);
@@ -905,7 +942,9 @@ html.dark-mode .profile-chip {
 @media (hover: hover) and (pointer: fine) {
     html.dark-mode .theme-toggle-btn:hover,
     html.dark-mode .client-notif-btn:hover,
-    html.dark-mode .profile-chip:hover {
+    html.dark-mode .client-help-nav-btn:hover,
+    html.dark-mode .profile-chip:hover,
+    html[data-theme="dark"] .client-help-nav-btn:hover {
         background: var(--surface-hover);
         border-color: var(--green);
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -2010,5 +2049,267 @@ html.dark-mode .contact-fab.fab-wiggle .fab-main-btn {
 @media (prefers-reduced-motion: reduce) {
     .contact-fab.fab-wiggle .fab-main-btn {
         animation: none !important;
+    }
+}
+
+/* Client Website Guide */
+.client-help-guide-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .client-help-guide-item:hover {
+        background: var(--light-green);
+        color: var(--green);
+    }
+}
+
+.client-help-guide-item:focus-visible,
+.client-help-close:focus-visible,
+.client-help-section summary:focus-visible {
+    outline: 3px solid var(--green-300);
+    outline-offset: 2px;
+}
+
+.client-help-guide-item svg {
+    flex: 0 0 17px;
+}
+
+.client-help-overlay {
+    position: fixed;
+    z-index: 20000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    background: rgba(8, 20, 11, 0.56);
+}
+
+.client-help-overlay[hidden] {
+    display: none !important;
+}
+
+.client-help-panel {
+    width: min(760px, 100%);
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-dark);
+    box-shadow: var(--shadow-lg);
+    scrollbar-gutter: stable;
+}
+
+.client-help-header {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--surface);
+}
+
+.client-help-eyebrow {
+    margin: 0 0 5px;
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.client-help-header h2 {
+    margin: 0;
+    color: var(--text-dark);
+    font-size: 22px;
+    line-height: 1.25;
+}
+
+.client-help-header p:last-child {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.client-help-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .client-help-close:hover {
+        background: var(--light-green);
+        border-color: var(--green);
+        color: var(--dark-green);
+    }
+}
+
+.client-help-content {
+    display: grid;
+    gap: 10px;
+    padding: 18px 24px 24px;
+}
+
+.client-help-section {
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: 13px;
+    background: var(--surface-muted);
+}
+
+.client-help-section summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    gap: 12px;
+    padding: 12px 15px;
+    color: var(--text-dark);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.client-help-section summary::-webkit-details-marker {
+    display: none;
+}
+
+.client-help-section summary svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.16s ease;
+}
+
+.client-help-section[open] summary svg {
+    transform: rotate(180deg);
+}
+
+.client-help-section-body {
+    padding: 0 16px 14px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.58;
+}
+
+.client-help-section-body ol {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.client-help-section-body li + li {
+    margin-top: 8px;
+}
+
+.client-help-section-body a {
+    color: var(--green);
+    font-weight: 700;
+    text-underline-offset: 2px;
+}
+
+html.dark-mode .client-help-guide-item,
+html[data-theme="dark"] .client-help-guide-item {
+    color: var(--text-dark);
+}
+
+html.dark-mode .client-help-panel,
+html[data-theme="dark"] .client-help-panel,
+html.dark-mode .client-help-header,
+html[data-theme="dark"] .client-help-header {
+    background: var(--surface);
+    color: var(--text-dark);
+}
+
+html.dark-mode .client-help-section,
+html[data-theme="dark"] .client-help-section {
+    background: var(--surface-muted);
+    border-color: var(--border-color);
+}
+
+@media (max-width: 768px) {
+    .client-help-overlay {
+        place-items: stretch center;
+        padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    }
+
+    .client-help-panel {
+        width: 100%;
+        max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        border-radius: 16px;
+    }
+
+    .client-help-header {
+        padding: 17px 16px 14px;
+    }
+
+    .client-help-content {
+        gap: 9px;
+        padding: 13px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (max-width: 480px) {
+    .client-help-header h2 {
+        font-size: 20px;
+    }
+
+    .client-help-section summary {
+        min-height: 50px;
+        padding: 11px 12px;
+        font-size: 14.5px;
+    }
+
+    .client-help-section-body {
+        padding: 0 13px 13px;
+        font-size: 13.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .client-help-section summary svg {
+        transition: none;
     }
 }

@@ -532,6 +532,174 @@
     // ------------------------------------------------------------------
     // UI: dropdown + profile chip + notification bell
     // ------------------------------------------------------------------
+    var clientHelpPreviousFocus = null;
+    var clientHelpPreviousBodyStyles = null;
+    var clientHelpScrollPosition = { x: 0, y: 0 };
+
+    function ensureClientHelpModal() {
+        var modal = document.getElementById('clientHelpModal');
+        if (modal) return modal;
+
+        var base = getBasePath();
+        modal = document.createElement('div');
+        modal.className = 'client-help-overlay';
+        modal.id = 'clientHelpModal';
+        modal.hidden = true;
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'clientHelpTitle');
+        modal.setAttribute('aria-describedby', 'clientHelpDescription');
+        modal.innerHTML = `
+            <section class="client-help-panel" tabindex="-1">
+                <header class="client-help-header">
+                    <div>
+                        <p class="client-help-eyebrow">Website User Guide</p>
+                        <h2 id="clientHelpTitle">How to Use UrbanScope</h2>
+                        <p id="clientHelpDescription">Simple steps for finding a home, contacting Miriam, and managing your account.</p>
+                    </div>
+                    <button class="client-help-close" type="button" data-client-help-close aria-label="Close Website Guide" title="Close guide">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+                    </button>
+                </header>
+                <div class="client-help-content">
+                    <details class="client-help-section" open>
+                        <summary><span>Account Registration &amp; Sign-In</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="client-help-section-body">
+                            <ol>
+                                <li>Choose <a href="${base}pages/auth/register.html">Sign Up</a> and enter your name, email, and contact details.</li>
+                                <li>Enter the six-digit email OTP sent to your inbox to verify the address and finish registration.</li>
+                                <li>Use your email and password to <a href="${base}pages/auth/login.html">sign in</a>, or choose Google to sign in or link your Google account.</li>
+                                <li>If you forget your password, choose <strong>Forgot Password</strong> on the sign-in page and follow the reset email.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="client-help-section">
+                        <summary><span>Browsing, Searching &amp; Sorting Listings</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="client-help-section-body">
+                            <ol>
+                                <li>Open <a href="${base}index.html#properties">Properties</a>, then filter by Property Type and Location.</li>
+                                <li>Choose Featured, Newest First, Price: Low to High, or Price: High to Low to change the listing order.</li>
+                                <li>Search by a word or place name; the search ignores letter accents, so accented and unaccented spellings can match.</li>
+                                <li>Open a listing to inspect its photos and gallery, property details, and map or location information.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="client-help-section">
+                        <summary><span>Submitting Inquiries</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="client-help-section-body">
+                            <ol>
+                                <li>Choose <a href="${base}pages/inquiry/inquiry.html">Submit an Inquiry</a>. Select General Consultation for broad questions or Specific Property Inquiry for a listing.</li>
+                                <li>For a property visit, choose your preferred viewing date and an available time or slot, then add your message and contact details.</li>
+                                <li>You can submit as a guest. Signing in saves your inquiries in Inquiry History so you can track updates.</li>
+                                <li>For direct contact, use the Messenger, Call, or SMS buttons on the website.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="client-help-section">
+                        <summary><span>Inquiry History &amp; Status Tracking</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="client-help-section-body">
+                            <ol>
+                                <li>Open <a href="${base}pages/inquiry/history.html">Inquiry History</a> to review submitted inquiries and their current status.</li>
+                                <li><strong>Under Review</strong> means the inquiry is being reviewed; <strong>Approved</strong> means it has been accepted; <strong>Completed</strong> means follow-up is finished; <strong>Cancelled</strong> means it will not proceed.</li>
+                                <li>While an inquiry is Under Review, open it to update its details. You can cancel an inquiry or delete it from your history when those actions are available.</li>
+                                <li>Check your notifications and email for inquiry status changes and follow-up.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="client-help-section">
+                        <summary><span>Profile &amp; Security</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="client-help-section-body">
+                            <ol>
+                                <li>Open <a href="${base}pages/account/profile.html">Profile &amp; Security</a> from your account menu.</li>
+                                <li>Keep your name and Philippine mobile number current; saved details can pre-fill inquiry and consultation forms.</li>
+                                <li>Add a password to a Google-created account or change your current password in the password section.</li>
+                                <li>Use the Google Account section to link or manage your Google sign-in.</li>
+                            </ol>
+                        </div>
+                    </details>
+                </div>
+            </section>`;
+
+        document.body.appendChild(modal);
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal || event.target.closest('[data-client-help-close]')) {
+                closeClientHelpModal();
+            }
+        });
+        modal.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeClientHelpModal();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+
+            var focusable = Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])'))
+                .filter(function (element) {
+                    return !element.closest('[hidden]') && element.getClientRects().length;
+                });
+            if (!focusable.length) {
+                event.preventDefault();
+                modal.querySelector('.client-help-panel').focus();
+                return;
+            }
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+        return modal;
+    }
+
+    function openClientHelpModal(returnFocusTo) {
+        var modal = ensureClientHelpModal();
+        if (!modal.hidden) return;
+        clientHelpPreviousFocus = returnFocusTo || document.activeElement;
+        clientHelpScrollPosition = { x: window.scrollX || 0, y: window.scrollY || 0 };
+        clientHelpPreviousBodyStyles = {
+            position: document.body.style.position,
+            top: document.body.style.top,
+            left: document.body.style.left,
+            width: document.body.style.width
+        };
+        document.body.style.position = 'fixed';
+        document.body.style.top = '-' + clientHelpScrollPosition.y + 'px';
+        document.body.style.left = '-' + clientHelpScrollPosition.x + 'px';
+        document.body.style.width = '100%';
+        modal.hidden = false;
+        window.requestAnimationFrame(function () {
+            var closeButton = modal.querySelector('.client-help-close');
+            if (closeButton) closeButton.focus();
+        });
+    }
+
+    function closeClientHelpModal() {
+        var modal = document.getElementById('clientHelpModal');
+        if (!modal || modal.hidden) return;
+        modal.hidden = true;
+        if (clientHelpPreviousBodyStyles) {
+            document.body.style.position = clientHelpPreviousBodyStyles.position;
+            document.body.style.top = clientHelpPreviousBodyStyles.top;
+            document.body.style.left = clientHelpPreviousBodyStyles.left;
+            document.body.style.width = clientHelpPreviousBodyStyles.width;
+        }
+        if (clientHelpScrollPosition.y || clientHelpScrollPosition.x) {
+            window.scrollTo(clientHelpScrollPosition.x, clientHelpScrollPosition.y);
+        }
+        clientHelpPreviousBodyStyles = null;
+        if (clientHelpPreviousFocus && typeof clientHelpPreviousFocus.focus === 'function') {
+            clientHelpPreviousFocus.focus();
+        }
+        clientHelpPreviousFocus = null;
+    }
+
+    window.openUrbanClientHelp = openClientHelpModal;
+
     function dropdownHtml(user) {
         var base = getBasePath();
         var path = location.pathname.toLowerCase().replace(/\\/g, '/');
@@ -574,6 +742,9 @@
                 ? '<span class="profile-item-reminder-dot" title="Add a password to secure your account" aria-label="Password setup required"></span>'
                 : '') +
             '</a>' +
+            '<button type="button" class="client-help-guide-item" role="menuitem" data-action="client-help" aria-haspopup="dialog" aria-controls="clientHelpModal">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9a2.5 2.5 0 1 1 4.8 1c-.8 1.3-2.4 1.5-2.4 3"></path><path d="M12 17h.01"></path></svg>' +
+            '<span>Help &amp; Guide</span></button>' +
             '<button type="button" class="signout-item" role="menuitem" data-action="signout">' +
             '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>' +
             '<span>Sign Out</span></button>' +
@@ -1029,11 +1200,36 @@
         });
     }
 
+    function initClientHelpButton() {
+        var path = location.pathname.toLowerCase().replace(/\\/g, '/');
+        var inAdmin = path.includes('/pages/admin/') || path.includes('/pages/superadmin/');
+        if (inAdmin || document.getElementById('clientHelpBtn')) return;
+
+        var acts = document.querySelector('.navbar .nav-acts, .inquiry-topbar .nav-acts, .history-topbar .nav-acts, .nav-acts');
+        if (!acts) return;
+
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'client-help-nav-btn';
+        button.id = 'clientHelpBtn';
+        button.setAttribute('data-action', 'client-help');
+        button.setAttribute('aria-label', 'Website User Guide');
+        button.setAttribute('title', 'Website User Guide');
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-controls', 'clientHelpModal');
+        button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9a2.5 2.5 0 1 1 4.8 1c-.8 1.3-2.4 1.5-2.4 3"></path><path d="M12 17h.01"></path></svg>';
+
+        var themeButton = acts.querySelector('.theme-toggle-btn');
+        if (themeButton) acts.insertBefore(button, themeButton.nextSibling);
+        else acts.insertBefore(button, acts.firstChild);
+    }
+
     // ------------------------------------------------------------------
     // Init
     // ------------------------------------------------------------------
     async function init() {
         initThemeToggle();
+        initClientHelpButton();
         var optimisticRendered = false;
         if (!requiresAuth && optimisticClientUser) {
             updateInquiryNoteVisibility(true);
@@ -1544,6 +1740,20 @@
     // Global handlers
     // ------------------------------------------------------------------
     document.addEventListener('click', async function (e) {
+        var helpTrigger = e.target.closest('[data-action="client-help"]');
+        if (helpTrigger) {
+            e.preventDefault();
+            var helpReturnFocus = null;
+            document.querySelectorAll('.profile-menu.open').forEach(function (menu) {
+                if (menu.contains(helpTrigger)) helpReturnFocus = menu.querySelector('#profileChip');
+                menu.classList.remove('open');
+                var chip = menu.querySelector('#profileChip');
+                if (chip) chip.setAttribute('aria-expanded', 'false');
+            });
+            if (typeof window.openUrbanClientHelp === 'function') window.openUrbanClientHelp(helpReturnFocus);
+            return;
+        }
+
         // Sign out
         if (e.target.closest('[data-action="signout"]')) {
             e.preventDefault();
@@ -1595,7 +1805,9 @@
     });
 
     document.addEventListener('DOMContentLoaded', function () {
+        ensureClientHelpModal();
         initThemeToggle();
+        initClientHelpButton();
         initContactFab();
         initScrollReveals();
         initBackToTop();
