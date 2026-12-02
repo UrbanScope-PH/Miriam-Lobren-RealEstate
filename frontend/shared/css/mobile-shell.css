@@ -289,27 +289,36 @@ html[data-theme="dark"] {
         align-items: center;
     }
 
-    /* Mobile navbar order: Theme -> Search -> Bell -> Burger -> Profile Avatar */
+    /* Mobile navbar order: Theme -> Help -> Search -> Bell -> Burger -> Profile Avatar */
     .nav-acts > .theme-toggle-btn {
         order: 1;
     }
 
-    .nav-acts > .s-icon-btn,
-    .nav-acts > #searchToggle {
+    .nav-acts > .client-help-nav-btn {
         order: 2;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
+        flex: 0 0 44px;
     }
 
-    .nav-acts > .client-notif-wrap {
+    .nav-acts > .s-icon-btn,
+    .nav-acts > #searchToggle {
         order: 3;
     }
 
-    .nav-acts > .mobile-nav-toggle {
+    .nav-acts > .client-notif-wrap {
         order: 4;
+    }
+
+    .nav-acts > .mobile-nav-toggle {
+        order: 5;
     }
 
     .nav-acts > .profile-menu,
     .nav-acts > .user-profile-badge {
-        order: 5;
+        order: 6;
     }
 
     .topbar-search,

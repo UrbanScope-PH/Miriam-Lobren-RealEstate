@@ -1678,6 +1678,209 @@
         }
     }
 
+    let adminHelpPreviousFocus = null;
+    let adminHelpPreviousBodyStyles = null;
+    let adminHelpScrollPosition = { x: 0, y: 0 };
+
+    function ensureAdminHelpModal() {
+        let modal = document.getElementById("adminHelpModal");
+        if (modal) return modal;
+
+        modal = document.createElement("div");
+        modal.className = "admin-help-overlay";
+        modal.id = "adminHelpModal";
+        modal.hidden = true;
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.setAttribute("aria-labelledby", "adminHelpTitle");
+        modal.setAttribute("aria-describedby", "adminHelpDescription");
+        modal.innerHTML = `
+            <section class="admin-help-panel" tabindex="-1">
+                <header class="admin-help-header">
+                    <div>
+                        <p class="admin-help-eyebrow">Administrator instructions</p>
+                        <h2 id="adminHelpTitle">Help &amp; Guide</h2>
+                        <p id="adminHelpDescription">Step-by-step help for managing UrbanScope.</p>
+                    </div>
+                    <button class="admin-help-close" type="button" data-admin-help-close aria-label="Close Admin Help &amp; Guide" title="Close guide">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+                    </button>
+                </header>
+                <div class="admin-help-content">
+                    <details class="admin-help-section" open>
+                        <summary><span>Dashboard &amp; Viewing Calendar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="admin-help-section-body">
+                            <ol>
+                                <li>Open <a href="dashboard.html">Dashboard</a>. KPI cards summarize inquiry and property activity; use them to spot work that needs attention.</li>
+                                <li>Read the Inquiry Status donut and its legend to compare inquiry stages.</li>
+                                <li>Open the bell for recent notifications, or choose <strong>View All</strong> to review the inquiry list.</li>
+                                <li>In Property Viewing Calendar, select a marked date to review clients’ preferred viewing dates and time slots.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="admin-help-section">
+                        <summary><span>Managing Properties &amp; Gallery</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="admin-help-section-body">
+                            <ol>
+                                <li>Use <a href="add-property.html">Add Property</a> to enter listing details, then save the listing. Use <a href="propertylist.html">Manage Properties</a> to find listings and open <strong>Edit</strong>.</li>
+                                <li>Add up to 20 PNG, JPEG, or WebP photos, each no larger than 5 MB. Reorder them in the gallery; photo #1 is the cover photo.</li>
+                                <li>Set the listing status to <strong>Available</strong>, <strong>Reserved</strong>, or <strong>Finished Project</strong> as appropriate.</li>
+                                <li>Choose <strong>Archive</strong> to hide a listing without deleting it. Open the archived listings filter and choose <strong>Restore</strong> to put it back.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="admin-help-section">
+                        <summary><span>Reviewing &amp; Updating Inquiries</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="admin-help-section-body">
+                            <ol>
+                                <li>Open a recent inquiry from Dashboard or find it in <a href="clients.html">Client Inquiries</a>. Review the client’s contact details, property, preferred schedule, and message.</li>
+                                <li>Move an inquiry from <strong>Under Review</strong> to <strong>Approved</strong> when you accept it. Approval automatically emails the client and creates a client notification.</li>
+                                <li>After follow-up or a viewing, mark it <strong>Completed</strong>; if it will not proceed, mark it <strong>Cancelled</strong>.</li>
+                                <li>Choose <strong>Reply via Email</strong> to open a pre-addressed email, or use the client’s phone link to call directly.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="admin-help-section">
+                        <summary><span>Accounts &amp; Roles</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="admin-help-section-body">
+                            <ol>
+                                <li>Open <a href="users.html">Accounts &amp; Roles</a> to view client accounts and their contact details.</li>
+                                <li>Use the account actions to create or edit a client account and send a password reset when needed.</li>
+                                <li>Deleting a client account also removes its associated account data and inquiry history. Review the account carefully before deleting it.</li>
+                                <li><strong>Single-admin protection:</strong> <code>miriamalobren@gmail.com</code> is the only Realty Administrator. The account is locked against client-role changes and deletion.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="admin-help-section">
+                        <summary><span>Admin Profile &amp; Security</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="admin-help-section-body">
+                            <ol>
+                                <li>Open <a href="profile.html">Profile &amp; Security</a> to update your contact details.</li>
+                                <li>Upload a profile avatar up to 5 MB and save your profile changes.</li>
+                                <li>Use the Change Password section to enter your current password and set a new one.</li>
+                            </ol>
+                        </div>
+                    </details>
+                </div>
+            </section>`;
+
+        document.body.appendChild(modal);
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal || event.target.closest("[data-admin-help-close]")) {
+                closeAdminHelpModal();
+            }
+        });
+        modal.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                closeAdminHelpModal();
+                return;
+            }
+            if (event.key !== "Tab") return;
+
+            const focusable = Array.from(modal.querySelectorAll("button:not([disabled]), a[href], summary, [tabindex]:not([tabindex='-1'])"))
+                .filter(element => !element.closest("[hidden]") && element.getClientRects().length);
+            if (!focusable.length) {
+                event.preventDefault();
+                modal.querySelector(".admin-help-panel").focus();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+        return modal;
+    }
+
+    function openAdminHelpModal(returnFocusTo) {
+        const modal = ensureAdminHelpModal();
+        if (!modal.hidden) return;
+        adminHelpPreviousFocus = returnFocusTo || document.activeElement;
+        adminHelpScrollPosition = { x: window.scrollX || 0, y: window.scrollY || 0 };
+        adminHelpPreviousBodyStyles = {
+            position: document.body.style.position,
+            top: document.body.style.top,
+            left: document.body.style.left,
+            width: document.body.style.width
+        };
+        document.body.style.position = "fixed";
+        document.body.style.top = `-${adminHelpScrollPosition.y}px`;
+        document.body.style.left = `-${adminHelpScrollPosition.x}px`;
+        document.body.style.width = "100%";
+        modal.hidden = false;
+        requestAnimationFrame(() => {
+            const closeButton = modal.querySelector(".admin-help-close");
+            if (closeButton) closeButton.focus();
+        });
+    }
+
+    function closeAdminHelpModal() {
+        const modal = document.getElementById("adminHelpModal");
+        if (!modal || modal.hidden) return;
+        modal.hidden = true;
+        if (adminHelpPreviousBodyStyles) {
+            document.body.style.position = adminHelpPreviousBodyStyles.position;
+            document.body.style.top = adminHelpPreviousBodyStyles.top;
+            document.body.style.left = adminHelpPreviousBodyStyles.left;
+            document.body.style.width = adminHelpPreviousBodyStyles.width;
+        }
+        if (adminHelpScrollPosition.y || adminHelpScrollPosition.x) {
+            window.scrollTo(adminHelpScrollPosition.x, adminHelpScrollPosition.y);
+        }
+        adminHelpPreviousBodyStyles = null;
+        if (adminHelpPreviousFocus && typeof adminHelpPreviousFocus.focus === "function") {
+            adminHelpPreviousFocus.focus();
+        }
+        adminHelpPreviousFocus = null;
+    }
+
+    function initAdminHelpGuide() {
+        const modal = ensureAdminHelpModal();
+        const topbarRight = document.querySelector(".topbar-right");
+        if (topbarRight && !document.getElementById("adminHelpBtn")) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "admin-help-btn";
+            button.id = "adminHelpBtn";
+            button.setAttribute("aria-label", "Admin Help & Guide");
+            button.setAttribute("title", "Admin Help & Guide");
+            button.setAttribute("aria-haspopup", "dialog");
+            button.setAttribute("aria-controls", modal.id);
+            button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9a2.5 2.5 0 1 1 4.8 1c-.8 1.3-2.4 1.5-2.4 3"></path><path d="M12 17h.01"></path></svg>';
+            button.addEventListener("click", openAdminHelpModal);
+            const profileButton = document.getElementById("profileButton");
+            const notifButton = topbarRight.querySelector(".notif-btn");
+            topbarRight.insertBefore(button, profileButton || notifButton || null);
+        }
+
+        const dropdown = document.getElementById("profileDropdown");
+        if (dropdown && !dropdown.querySelector("[data-action='open-admin-help']")) {
+            const action = document.createElement("button");
+            action.type = "button";
+            action.className = "admin-help-menu-item";
+            action.setAttribute("role", "menuitem");
+            action.setAttribute("data-action", "open-admin-help");
+            action.setAttribute("aria-haspopup", "dialog");
+            action.setAttribute("aria-controls", modal.id);
+            action.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9a2.5 2.5 0 1 1 4.8 1c-.8 1.3-2.4 1.5-2.4 3"></path><path d="M12 17h.01"></path></svg><span>Help &amp; Guide</span>';
+            action.addEventListener("click", function () {
+                dropdown.hidden = true;
+                dropdown.classList.remove("show", "active");
+                const profileButton = document.getElementById("profileButton");
+                if (profileButton) profileButton.setAttribute("aria-expanded", "false");
+                openAdminHelpModal(profileButton);
+            });
+            const signOutAction = dropdown.querySelector(".profile-signout, [data-action='signout']");
+            dropdown.insertBefore(action, signOutAction || null);
+        }
+    }
+
     window.UrbanAdminSelect = {
         enhance: enhanceAdminSelect,
         enhanceAll: enhanceAllAdminSelects,
@@ -1692,6 +1895,7 @@
             initAdminSidebar();
             initProfileDropdown();
             initNotificationDropdown();
+            initAdminHelpGuide();
             updateActiveSidebarItem();
             syncAdminProfileDisplay();
             syncRbacNavVisibility();
@@ -1702,6 +1906,7 @@
         initAdminSidebar();
         initProfileDropdown();
         initNotificationDropdown();
+        initAdminHelpGuide();
         updateActiveSidebarItem();
         syncAdminProfileDisplay();
         syncRbacNavVisibility();

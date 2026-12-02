@@ -3474,3 +3474,335 @@ html.dark-mode .prop-actions-item.prop-menu-delete:active {
     }
 }
 
+/* Admin Help & Guide */
+.admin-help-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    flex: 0 0 40px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-xs);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .admin-help-btn:hover {
+        background: var(--light-green);
+        border-color: var(--green);
+        color: var(--green);
+        transform: translateY(-1px);
+    }
+}
+
+.admin-help-btn:focus-visible,
+.admin-help-menu-item:focus-visible,
+.admin-help-close:focus-visible,
+.admin-help-section summary:focus-visible {
+    outline: 3px solid var(--green-300);
+    outline-offset: 2px;
+}
+
+.admin-help-menu-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .admin-help-menu-item:hover {
+        background: var(--light-green);
+        color: var(--dark-green);
+    }
+}
+
+.admin-help-menu-item svg {
+    flex: 0 0 20px;
+}
+
+.admin-help-overlay {
+    position: fixed;
+    z-index: 20000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    background: rgba(8, 20, 11, 0.56);
+}
+
+.admin-help-overlay[hidden] {
+    display: none !important;
+}
+
+.admin-help-panel {
+    width: min(760px, 100%);
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-dark);
+    box-shadow: var(--shadow-lg);
+    scrollbar-gutter: stable;
+}
+
+.admin-help-header {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--surface);
+}
+
+.admin-help-eyebrow {
+    margin: 0 0 5px;
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.admin-help-header h2 {
+    margin: 0;
+    color: var(--text-dark);
+    font-size: 22px;
+    line-height: 1.25;
+}
+
+.admin-help-header p:last-child {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.admin-help-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .admin-help-close:hover {
+        background: var(--light-green);
+        border-color: var(--green);
+        color: var(--dark-green);
+    }
+}
+
+.admin-help-content {
+    display: grid;
+    gap: 10px;
+    padding: 18px 24px 24px;
+}
+
+.admin-help-section {
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: 13px;
+    background: var(--surface-muted);
+}
+
+.admin-help-section summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    gap: 12px;
+    padding: 12px 15px;
+    color: var(--text-dark);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.admin-help-section summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-help-section summary svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.16s ease;
+}
+
+.admin-help-section[open] summary svg {
+    transform: rotate(180deg);
+}
+
+.admin-help-section-body {
+    padding: 0 16px 14px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.58;
+}
+
+.admin-help-section-body ol {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.admin-help-section-body li + li {
+    margin-top: 8px;
+}
+
+.admin-help-section-body a {
+    color: var(--green);
+    font-weight: 700;
+    text-underline-offset: 2px;
+}
+
+.admin-help-section-body code {
+    padding: 2px 5px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--text-dark);
+    font-size: 0.92em;
+}
+
+html.dark-mode .admin-help-btn,
+html[data-theme="dark"] .admin-help-btn {
+    background: var(--surface);
+    border-color: var(--border-color);
+    color: var(--text-dark);
+}
+
+html.dark-mode .admin-help-menu-item,
+html[data-theme="dark"] .admin-help-menu-item {
+    color: var(--text-dark);
+}
+
+html.dark-mode .admin-help-panel,
+html[data-theme="dark"] .admin-help-panel,
+html.dark-mode .admin-help-header,
+html[data-theme="dark"] .admin-help-header {
+    background: var(--surface);
+    color: var(--text-dark);
+}
+
+html.dark-mode .admin-help-section,
+html[data-theme="dark"] .admin-help-section {
+    background: var(--surface-muted);
+    border-color: var(--border-color);
+}
+
+@media (max-width: 768px) {
+    .admin-help-btn {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
+        flex-basis: 44px;
+    }
+
+    .admin-help-overlay {
+        place-items: stretch center;
+        padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    }
+
+    .admin-help-panel {
+        width: 100%;
+        max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        border-radius: 16px;
+    }
+
+    .admin-help-header {
+        padding: 17px 16px 14px;
+    }
+
+    .admin-help-content {
+        gap: 9px;
+        padding: 13px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-topbar {
+        gap: 4px;
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+    }
+
+    .topbar-right {
+        gap: 3px;
+    }
+
+    .topbar-left,
+    .brand-badge {
+        gap: 4px;
+    }
+
+    .admin-help-header h2 {
+        font-size: 20px;
+    }
+
+    .admin-help-section summary {
+        min-height: 50px;
+        padding: 11px 12px;
+        font-size: 14.5px;
+    }
+
+    .admin-help-section-body {
+        padding: 0 13px 13px;
+        font-size: 13.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-help-btn,
+    .admin-help-section summary svg {
+        transition: none;
+    }
+}
+
