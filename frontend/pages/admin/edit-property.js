@@ -53,6 +53,24 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
     }
 
+    function publishPropertyArchiveInquirySync(cancelledCount) {
+        const detail = {
+            propertyId: String(propertyId),
+            status: 'Cancelled',
+            cancelled_inquiries_count: Number(cancelledCount || 0),
+            archived: true
+        };
+        window.dispatchEvent(new CustomEvent('inquiriesUpdated', { detail }));
+        window.dispatchEvent(new CustomEvent('inquiryStatusChanged', { detail }));
+        try {
+            if (typeof BroadcastChannel === 'function') {
+                const channel = new BroadcastChannel('urbanscope_notifications');
+                channel.postMessage({ type: 'inquiry-status-changed', ...detail });
+                channel.close();
+            }
+        } catch (_) {}
+    }
+
     // Helper functions
     const getField = (id) => document.getElementById(id);
 
@@ -456,12 +474,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             // Sync localStorage caches when offline
             try {
+                const cacheRecord = updatedRecord && typeof updatedRecord === "object" ? { ...updatedRecord } : updatedRecord;
+                if (cacheRecord && typeof cacheRecord === "object") delete cacheRecord.cancelled_inquiries_count;
                 ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach((cacheKey) => {
                     let props = JSON.parse(localStorage.getItem(cacheKey) || "[]");
                     if (!Array.isArray(props) || props.length === 0) return;
                     props = props.map((p) => {
                         if (String(p.id) === String(propertyId)) {
-                            return { ...p, ...updates, ...(typeof updatedRecord === "object" && updatedRecord ? updatedRecord : {}), name: title, type: propertyType };
+                            return { ...p, ...updates, ...(typeof cacheRecord === "object" && cacheRecord ? cacheRecord : {}), name: title, type: propertyType };
                         }
                         return p;
                     });
@@ -469,8 +489,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                 });
             } catch (e) {}
 
+            const cancelledCount = Number(updatedRecord?.cancelled_inquiries_count || 0);
+            if (String(status).trim().toLowerCase() === "archived") {
+                publishPropertyArchiveInquirySync(cancelledCount);
+            }
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Property updated successfully!", "success");
+                const toastMessage = String(status).trim().toLowerCase() === "archived"
+                    ? (cancelledCount > 0
+                        ? `Property archived and ${cancelledCount} active inquiry(ies) cancelled.`
+                        : "Property archived successfully.")
+                    : "Property updated successfully!";
+                window.showFeedbackToast(toastMessage, "success");
             }
             setTimeout(() => {
                 window.location.href = "propertylist.html";

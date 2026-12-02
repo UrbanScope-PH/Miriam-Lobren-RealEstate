@@ -2,6 +2,7 @@
 UrbanScope - Property Catalog & Admin Listing CRUD Router
 """
 
+import re
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -33,6 +34,86 @@ def _attach_property_gallery(cursor, prop_dict: dict) -> dict:
     except Exception:
         pass
     return prop_dict
+
+
+def _cancel_active_property_inquiries(cursor, property_title: str) -> int:
+    """Cancels open inquiries linked to a listing title and notifies their clients."""
+    title = str(property_title or "").strip()
+    if not title:
+        return 0
+
+    cursor.connection.create_function("CASEFOLD", 1, lambda value: str(value or "").strip().casefold())
+    escaped_title = title.casefold().replace("!", "!!").replace("%", "!%").replace("_", "!_")
+    prefix_pattern = f"specific%property%inquiry%:%{escaped_title}"
+    cursor.execute(
+        """
+        SELECT id, property_title, client_name, client_email
+        FROM inquiries
+        WHERE (
+            CASEFOLD(TRIM(COALESCE(property_title, ''))) = CASEFOLD(?)
+            OR CASEFOLD(TRIM(COALESCE(property_title, ''))) LIKE CASEFOLD(?) ESCAPE '!'
+        )
+          AND LOWER(TRIM(COALESCE(status, ''))) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
+        """,
+        (title, prefix_pattern),
+    )
+    title_key = title.casefold()
+    candidates = [
+        row for row in cursor.fetchall()
+        if re.sub(r"^specific\s+property\s+inquiry\s*:\s*", "", str(row["property_title"] or ""), flags=re.IGNORECASE).strip().casefold() == title_key
+    ]
+    cancelled_count = 0
+
+    for inquiry in candidates:
+        inquiry_id = inquiry["id"]
+        cursor.execute(
+            """
+            UPDATE inquiries
+            SET status = 'Cancelled', cancelled_by = 'admin', updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+              AND LOWER(TRIM(COALESCE(status, ''))) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
+            """,
+            (inquiry_id,),
+        )
+        if cursor.rowcount == 0:
+            continue
+
+        cancelled_count += 1
+        client_email = str(inquiry["client_email"] or "").strip().lower()
+        client_name = str(inquiry["client_name"] or "Client").strip() or "Client"
+        inquiry_title = str(inquiry["property_title"] or title).strip() or title
+        code = f"INQ-2026-{int(inquiry_id):03d}"
+        cursor.execute(
+            """
+            INSERT INTO notifications (
+                recipient_role, recipient_email, type, inquiry_id, property_title,
+                client_name, title, message, is_read, is_seen
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "client",
+                client_email,
+                "cancelled",
+                inquiry_id,
+                inquiry_title,
+                client_name,
+                f"Inquiry {code} Cancelled by Admin",
+                f'Your inquiry for "{inquiry_title}" was cancelled because the property listing was archived.',
+                0,
+                0,
+            ),
+        )
+
+        cursor.execute(
+            """
+            UPDATE notifications
+            SET is_read = 1, is_seen = 1
+            WHERE inquiry_id = ? AND recipient_role = 'admin' AND COALESCE(is_read, 0) = 0
+            """,
+            (inquiry_id,),
+        )
+
+    return cancelled_count
 
 
 @router.get("/api/properties", response_model=List[PropertyResponse], tags=["Properties"])
@@ -203,11 +284,15 @@ _ALLOWED_PROPERTY_COLUMNS = {
 }
 
 
-@router.put("/api/properties/{property_id}", response_model=PropertyResponse, tags=["Properties"])
+@router.put("/api/properties/{property_id}", tags=["Properties"])
 def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict = Depends(require_admin)):
     """Updates an existing property listing (strictly admin only)."""
+    data = payload.model_dump(exclude_unset=True)
+    is_archiving = str(data.get("status") or "").strip().lower() == "archived"
     conn = get_db_connection()
     cursor = conn.cursor()
+    if is_archiving:
+        conn.execute("BEGIN IMMEDIATE")
 
     cursor.execute("SELECT * FROM properties WHERE id = ?", (property_id,))
     existing = cursor.fetchone()
@@ -217,7 +302,6 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
 
     updates = []
     params = []
-    data = payload.model_dump(exclude_unset=True)
     has_gallery = "gallery_images" in data and data["gallery_images"] is not None
     gallery_urls = []
     if has_gallery:
@@ -242,6 +326,16 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
                 (property_id, img_url, idx + 1, 1 if idx == 0 else 0)
             )
 
+    cancelled_inquiries_count = 0
+    if is_archiving:
+        try:
+            property_row = row_to_dict(existing)
+            cancelled_inquiries_count = _cancel_active_property_inquiries(cursor, property_row.get("title", ""))
+        except Exception:
+            conn.rollback()
+            conn.close()
+            raise
+
     if updates or has_gallery:
         conn.commit()
 
@@ -251,42 +345,70 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
         updated["gallery_images"] = []
     conn.close()
 
+    if is_archiving:
+        return {
+            "success": True,
+            "data": updated,
+            "cancelled_inquiries_count": cancelled_inquiries_count,
+        }
     return updated
 
 
 def _archive_or_restore_property(property_id: int, next_status: str):
     conn = get_db_connection()
-    cursor = conn.cursor()
+    try:
+        cursor = conn.cursor()
+        if next_status == "Archived":
+            conn.execute("BEGIN IMMEDIATE")
 
-    cursor.execute("SELECT id FROM properties WHERE id = ?", (property_id,))
-    if not cursor.fetchone():
+        cursor.execute("SELECT id, title FROM properties WHERE id = ?", (property_id,))
+        property_row = cursor.fetchone()
+        if not property_row:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+
+        cursor.execute("UPDATE properties SET status = ? WHERE id = ?", (next_status, property_id))
+        cancelled_inquiries_count = 0
+        if next_status == "Archived":
+            cancelled_inquiries_count = _cancel_active_property_inquiries(cursor, property_row["title"])
+        conn.commit()
+        cursor.execute("SELECT * FROM properties WHERE id = ?", (property_id,))
+        updated = _attach_property_gallery(cursor, row_to_dict(cursor.fetchone()))
+        return updated, cancelled_inquiries_count
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
         conn.close()
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
-
-    cursor.execute("UPDATE properties SET status = ? WHERE id = ?", (next_status, property_id))
-    conn.commit()
-    cursor.execute("SELECT * FROM properties WHERE id = ?", (property_id,))
-    updated = _attach_property_gallery(cursor, row_to_dict(cursor.fetchone()))
-    conn.close()
-    return updated
 
 
 @router.post("/api/properties/{property_id}/archive", tags=["Properties"])
 def archive_property(property_id: int, admin_user: dict = Depends(require_admin)):
     """Archives a property listing (hides it from the homepage without deleting it)."""
-    updated = _archive_or_restore_property(property_id, "Archived")
-    return {"success": True, "archived": True, "message": f"Property #{property_id} archived", "data": updated}
+    updated, cancelled_inquiries_count = _archive_or_restore_property(property_id, "Archived")
+    return {
+        "success": True,
+        "archived": True,
+        "message": f"Property #{property_id} archived",
+        "data": updated,
+        "cancelled_inquiries_count": cancelled_inquiries_count,
+    }
 
 
 @router.post("/api/properties/{property_id}/restore", tags=["Properties"])
 def restore_property(property_id: int, admin_user: dict = Depends(require_admin)):
     """Restores an archived property listing back to Available status."""
-    updated = _archive_or_restore_property(property_id, "Available")
+    updated, _cancelled_inquiries_count = _archive_or_restore_property(property_id, "Available")
     return {"success": True, "archived": False, "message": f"Property #{property_id} restored", "data": updated}
 
 
 @router.delete("/api/properties/{property_id}", tags=["Properties"])
 def delete_property(property_id: int, admin_user: dict = Depends(require_admin)):
     """Archives a property listing by ID (non-destructive; no hard deletion)."""
-    updated = _archive_or_restore_property(property_id, "Archived")
-    return {"success": True, "archived": True, "message": f"Property #{property_id} archived", "data": updated}
+    updated, cancelled_inquiries_count = _archive_or_restore_property(property_id, "Archived")
+    return {
+        "success": True,
+        "archived": True,
+        "message": f"Property #{property_id} archived",
+        "data": updated,
+        "cancelled_inquiries_count": cancelled_inquiries_count,
+    }

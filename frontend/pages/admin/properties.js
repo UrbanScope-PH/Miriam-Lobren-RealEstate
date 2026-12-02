@@ -545,6 +545,24 @@ const cancelDelete = document.getElementById("cancelDelete");
 const confirmDelete = document.getElementById("confirmDelete");
 const deleteModal = document.getElementById("deleteModal");
 
+function publishPropertyArchiveInquirySync(propertyId, cancelledCount) {
+    const detail = {
+        propertyId: String(propertyId),
+        status: 'Cancelled',
+        cancelled_inquiries_count: Number(cancelledCount || 0),
+        archived: true
+    };
+    window.dispatchEvent(new CustomEvent('inquiriesUpdated', { detail }));
+    window.dispatchEvent(new CustomEvent('inquiryStatusChanged', { detail }));
+    try {
+        if (typeof BroadcastChannel === 'function') {
+            const channel = new BroadcastChannel('urbanscope_notifications');
+            channel.postMessage({ type: 'inquiry-status-changed', ...detail });
+            channel.close();
+        }
+    } catch (_) {}
+}
+
 if (cancelDelete) {
     cancelDelete.addEventListener("click", function () {
         if (deleteModal) deleteModal.classList.remove("show");
@@ -556,13 +574,14 @@ if (confirmDelete) {
     confirmDelete.addEventListener("click", async function () {
         if (!selectedPropertyId) return;
 
+        const archivedPropertyId = selectedPropertyId;
         confirmDelete.disabled = true;
         confirmDelete.innerText = "Archiving...";
 
         try {
-            let success = false;
+            let archiveResult = false;
             if (typeof apiArchiveProperty === "function") {
-                success = await apiArchiveProperty(selectedPropertyId);
+                archiveResult = await apiArchiveProperty(selectedPropertyId);
             } else {
                 ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach(key => {
                     const list = JSON.parse(localStorage.getItem(key) || '[]');
@@ -572,17 +591,20 @@ if (confirmDelete) {
                         localStorage.setItem(key, JSON.stringify(list));
                     }
                 });
-                success = true;
+                archiveResult = true;
             }
+            const success = archiveResult === true || Boolean(archiveResult && archiveResult.success !== false);
+            const cancelledCount = Number(archiveResult?.cancelled_inquiries_count || 0);
 
             if (deleteModal) deleteModal.classList.remove("show");
             selectedPropertyId = null;
             await loadSavedProperties();
+            if (success) publishPropertyArchiveInquirySync(archivedPropertyId, cancelledCount);
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast(
-                    success ? "Property archived and hidden from the homepage." : "Could not archive property.",
-                    success ? "success" : "error"
-                );
+                const message = cancelledCount > 0
+                    ? `Property archived and ${cancelledCount} active inquiry(ies) cancelled.`
+                    : "Property archived and hidden from the homepage.";
+                window.showFeedbackToast(success ? message : "Could not archive property.", success ? "success" : "error");
             }
         } catch (err) {
             console.error("Archive notice:", err);
@@ -738,9 +760,9 @@ async function requestDeleteManagedProperty(propertyId, propertyTitle, controlBt
         if (!isTrigger) controlBtn.innerText = 'Archiving...';
     }
     try {
-        let success = false;
+        let archiveResult = false;
         if (typeof apiArchiveProperty === "function") {
-            success = await apiArchiveProperty(propertyId);
+            archiveResult = await apiArchiveProperty(propertyId);
         } else {
             ['properties', 'cached_live_properties', 'urbanScopeProperties'].forEach(key => {
                 const list = JSON.parse(localStorage.getItem(key) || '[]');
@@ -750,13 +772,19 @@ async function requestDeleteManagedProperty(propertyId, propertyTitle, controlBt
                     localStorage.setItem(key, JSON.stringify(list));
                 }
             });
-            success = true;
+            archiveResult = true;
         }
+        const success = archiveResult === true || Boolean(archiveResult && archiveResult.success !== false);
+        const cancelledCount = Number(archiveResult?.cancelled_inquiries_count || 0);
 
         if (success) {
             await loadSavedProperties();
+            publishPropertyArchiveInquirySync(propertyId, cancelledCount);
             if (typeof window.showFeedbackToast === 'function') {
-                window.showFeedbackToast("Property archived and hidden from the homepage.", "success");
+                const message = cancelledCount > 0
+                    ? `Property archived and ${cancelledCount} active inquiry(ies) cancelled.`
+                    : "Property archived and hidden from the homepage.";
+                window.showFeedbackToast(message, "success");
             }
         } else {
             if (typeof window.showFeedbackToast === 'function') {

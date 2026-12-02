@@ -3,6 +3,7 @@ import { parseJsonBody } from '../lib/email-auth.js';
 import {
     SUPABASE_URL,
     checkRateLimit,
+    escapePostgrestFilterValue,
     getClientIp,
     getServiceRoleKey,
     isStrictSameOrigin,
@@ -218,6 +219,160 @@ async function insertPropertySafe(rawFields) {
         };
     }
     return { ok: false, status: 502, error: 'Failed to create property listing.' };
+}
+
+const OPTIONAL_NOTIFICATION_COLS = ['is_seen', 'client_name', 'property_title', 'inquiry_id', 'type', 'recipient_role'];
+
+async function insertNotificationSafe(payload) {
+    const candidate = { ...(payload || {}) };
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+        const response = await fetch(restUrl('notifications'), {
+            method: 'POST',
+            headers: serviceHeaders({ Prefer: 'return=minimal' }, true),
+            body: JSON.stringify(candidate)
+        }).catch(() => null);
+        if (!response) return false;
+        if (response.ok) return true;
+        if (response.status !== 400) return false;
+        const errorText = await response.text().catch(() => '');
+        const missingColumn = errorText.match(/Could not find the ['"]?([a-zA-Z0-9_]+)['"]? column/i)?.[1];
+        if (missingColumn && OPTIONAL_NOTIFICATION_COLS.includes(missingColumn) && Object.prototype.hasOwnProperty.call(candidate, missingColumn)) {
+            delete candidate[missingColumn];
+            continue;
+        }
+        return false;
+    }
+    return false;
+}
+
+async function fetchPropertyForArchive(id) {
+    const response = await fetch(restUrl('properties', { id: `eq.${id}`, select: 'id,title', limit: '1' }), {
+        headers: serviceHeaders({}, true)
+    }).catch(() => null);
+    if (!response || !response.ok) return { ok: false, property: null };
+    const rows = await response.json().catch(() => []);
+    return { ok: true, property: Array.isArray(rows) ? (rows[0] || null) : null };
+}
+
+function normalizeInquiryPropertyTitle(value) {
+    return String(value || '').replace(/^specific\s+property\s+inquiry\s*:\s*/i, '').trim().toLowerCase();
+}
+
+async function fetchPropertyInquiries(property) {
+    const propertyId = String(property?.id || '').trim();
+    const title = String(property?.title || '').trim();
+    const safeTitle = escapePostgrestFilterValue(title);
+    const filters = [`property_id.eq.${propertyId}`];
+    if (safeTitle) {
+        const looseTitlePattern = safeTitle
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((word) => word.split('').join('*'))
+            .join('*');
+        if (looseTitlePattern) filters.push(`property_title.ilike.*${looseTitlePattern}*`);
+    }
+
+    const rows = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+        const response = await fetch(restUrl('inquiries', {
+            select: 'id,status,property_id,property_title,client_email,client_name',
+            or: `(${filters.join(',')})`,
+            order: 'id.asc'
+        }), {
+            headers: serviceHeaders({ Range: `${offset}-${offset + pageSize - 1}` }, true)
+        }).catch(() => null);
+        if (!response || !response.ok) return { ok: false, rows: [] };
+        const page = await response.json().catch(() => []);
+        const pageRows = Array.isArray(page) ? page : [];
+        rows.push(...pageRows);
+        if (pageRows.length < pageSize) break;
+    }
+
+    const normalizedTitle = title.toLowerCase();
+    return {
+        ok: true,
+        rows: rows.filter((row) => {
+            const matchesId = String(row?.property_id ?? '') === propertyId;
+            const matchesTitle = normalizedTitle && normalizeInquiryPropertyTitle(row?.property_title) === normalizedTitle;
+            return matchesId || matchesTitle;
+        })
+    };
+}
+
+async function patchInquiryWithCancelledByFallback(id, patchPayload) {
+    let response = await fetch(restUrl('inquiries', { id: `eq.${id}` }), {
+        method: 'PATCH',
+        headers: serviceHeaders({ Prefer: 'return=representation' }, true),
+        body: JSON.stringify(patchPayload)
+    }).catch(() => null);
+    if (response && !response.ok && Object.prototype.hasOwnProperty.call(patchPayload, 'cancelled_by')) {
+        const errorText = await response.text().catch(() => '');
+        if (/cancelled_by/i.test(errorText)) {
+            const { cancelled_by: _ignored, ...fallbackPatch } = patchPayload;
+            response = await fetch(restUrl('inquiries', { id: `eq.${id}` }), {
+                method: 'PATCH',
+                headers: serviceHeaders({ Prefer: 'return=representation' }, true),
+                body: JSON.stringify(fallbackPatch)
+            }).catch(() => null);
+        }
+    }
+    return response;
+}
+
+async function cancelPropertyInquiries(property) {
+    const result = await fetchPropertyInquiries(property);
+    if (!result.ok) return { ok: false, count: 0 };
+
+    const activeRows = result.rows.filter((row) => {
+        const status = String(row?.status || '').trim().toLowerCase();
+        return !['completed', 'closed', 'cancelled', 'canceled'].includes(status);
+    });
+    let count = 0;
+    for (const inquiry of activeRows) {
+        const inquiryId = String(inquiry.id || '').trim();
+        if (!/^\d+$/.test(inquiryId)) continue;
+        const response = await patchInquiryWithCancelledByFallback(inquiryId, {
+            status: 'Cancelled',
+            cancelled_by: 'admin',
+            updated_at: new Date().toISOString()
+        });
+        if (!response || !response.ok) return { ok: false, count };
+        const updatedRows = await response.json().catch(() => []);
+        const updated = Array.isArray(updatedRows) ? updatedRows[0] : null;
+        if (!updated) continue;
+        count += 1;
+
+        const clientEmail = String(updated.client_email || inquiry.client_email || '').trim();
+        const clientName = String(updated.client_name || inquiry.client_name || 'Client').trim() || 'Client';
+        const propertyTitle = String(updated.property_title || inquiry.property_title || property?.title || 'General Inquiry').trim();
+        const code = `INQ-2026-${String(inquiryId).padStart(3, '0')}`;
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) {
+            await insertNotificationSafe({
+                recipient_role: 'client',
+                recipient_email: clientEmail.toLowerCase(),
+                type: 'cancelled',
+                inquiry_id: Number(inquiryId),
+                property_title: propertyTitle,
+                client_name: clientName,
+                title: `Inquiry ${code} Cancelled by Admin`,
+                message: `Your inquiry for "${propertyTitle}" was cancelled because the property listing was archived.`,
+                is_read: false,
+                is_seen: false
+            });
+        }
+        await fetch(restUrl('notifications', {
+            inquiry_id: `eq.${inquiryId}`,
+            recipient_role: 'eq.admin',
+            is_read: 'eq.false'
+        }), {
+            method: 'PATCH',
+            headers: serviceHeaders({}, true),
+            body: JSON.stringify({ is_read: true, is_seen: true })
+        }).catch(() => {});
+    }
+    return { ok: true, count };
 }
 
 export default async function handler(req, res) {
@@ -438,6 +593,15 @@ export default async function handler(req, res) {
             return jsonWithCookies({ success: false, error: 'No valid property fields supplied.' }, 400, res);
         }
 
+        let propertyBeingArchived = null;
+        const isArchiving = String(fields.status || '').trim().toLowerCase() === 'archived';
+        if (isArchiving) {
+            const lookup = await fetchPropertyForArchive(id);
+            if (!lookup.ok) return jsonWithCookies({ success: false, error: 'Unable to load property listing before archiving.' }, 502, res);
+            if (!lookup.property) return jsonWithCookies({ success: false, error: 'Property listing not found.' }, 404, res);
+            propertyBeingArchived = lookup.property;
+        }
+
         let updatedProp = null;
         if (Object.keys(fields).length > 0) {
             const r = await fetch(restUrl('properties', { id: `eq.${id}` }), {
@@ -499,11 +663,31 @@ export default async function handler(req, res) {
             updatedProp.image_url = limitedImages[0] || updatedProp.image_url || 'assets/images/property1.jpg';
         }
 
-        return jsonWithCookies({ success: true, data: updatedProp }, 200, res);
+        let cancelledInquiriesCount = 0;
+        if (isArchiving) {
+            const cancellation = await cancelPropertyInquiries(propertyBeingArchived);
+            if (!cancellation.ok) {
+                return jsonWithCookies({ success: false, error: 'Property was archived, but related inquiries could not all be cancelled. Retry archiving this listing to finish.' }, 502, res);
+            }
+            cancelledInquiriesCount = cancellation.count;
+        }
+
+        return jsonWithCookies({
+            success: true,
+            data: updatedProp,
+            ...(isArchiving ? { cancelled_inquiries_count: cancelledInquiriesCount } : {})
+        }, 200, res);
     }
 
     if (action === 'archive' || action === 'delete' || action === 'restore' || action === 'unarchive') {
         const nextStatus = (action === 'restore' || action === 'unarchive') ? 'Available' : 'Archived';
+        let propertyBeingArchived = null;
+        if (nextStatus === 'Archived') {
+            const lookup = await fetchPropertyForArchive(id);
+            if (!lookup.ok) return jsonWithCookies({ success: false, error: 'Unable to load property listing before archiving.' }, 502, res);
+            if (!lookup.property) return jsonWithCookies({ success: false, error: 'Property listing not found.' }, 404, res);
+            propertyBeingArchived = lookup.property;
+        }
         const r = await fetch(restUrl('properties', { id: `eq.${id}` }), {
             method: 'PATCH',
             headers: serviceHeaders({ Prefer: 'return=representation' }, true),
@@ -523,11 +707,20 @@ export default async function handler(req, res) {
             }, 502, res);
         }
         const updated = await r.json().catch(() => []);
+        let cancelledInquiriesCount = 0;
+        if (nextStatus === 'Archived') {
+            const cancellation = await cancelPropertyInquiries(propertyBeingArchived);
+            if (!cancellation.ok) {
+                return jsonWithCookies({ success: false, error: 'Property was archived, but related inquiries could not all be cancelled. Retry archiving this listing to finish.' }, 502, res);
+            }
+            cancelledInquiriesCount = cancellation.count;
+        }
         return jsonWithCookies({
             success: true,
             archived: nextStatus === 'Archived',
             message: nextStatus === 'Archived' ? `Property #${id} archived.` : `Property #${id} restored.`,
-            data: Array.isArray(updated) ? updated[0] : updated
+            data: Array.isArray(updated) ? updated[0] : updated,
+            cancelled_inquiries_count: cancelledInquiriesCount
         }, 200, res);
     }
 

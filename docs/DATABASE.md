@@ -135,7 +135,7 @@ Listing catalog shown on the home page, property detail pages, and admin pages.
 | `floor_area` | REAL | `80` | m² — *added by migration* |
 | `carports` | INTEGER | `1` | *added by migration* |
 | `storeys` | INTEGER | `2` | *added by migration* |
-| `status` | TEXT | `'Available'` | Stored value `'Available'`, `'Reserved'`, `'Sold'` (displayed in the UI as **Finished Project**), `'Under Review'`, or `'Archived'` (`20261129182000_add_archived_property_status.sql`); finished-project and archived listings block inquiry choices/submissions, and `'Archived'` listings are hidden from the homepage. |
+| `status` | TEXT | `'Available'` | Stored value `'Available'`, `'Reserved'`, `'Sold'` (displayed in the UI as **Finished Project**), `'Under Review'`, or `'Archived'` (`20261129182000_add_archived_property_status.sql`); finished-project and archived listings block inquiry choices/submissions, and `'Archived'` listings are hidden from the homepage. Archiving also changes every related nonterminal inquiry to `Cancelled`, while preserving `Completed`, `Closed`, and already `Cancelled` inquiries. |
 | `image_url` | TEXT | — | **Root-relative** path, e.g. `assets/images/property1.jpg` (relative to `frontend/`) |
 | `description` | TEXT | — | |
 | `amenities` | TEXT | `''` | **Comma-separated** list — *added by migration* |
@@ -170,7 +170,7 @@ Client consultation / viewing requests submitted from `frontend/pages/inquiry/in
 | `client_phone` | TEXT | — | |
 | `message` | TEXT | NOT NULL | |
 | `status` | TEXT | `'Under Review'` | See lifecycle below |
-| `cancelled_by` | TEXT | `NULL` | `'client'` or `'admin'` when `status = 'Cancelled'`, cleared on re-approval (*added by migration*) |
+| `cancelled_by` | TEXT | `NULL` | `'client'` or `'admin'` when `status = 'Cancelled'`, cleared on re-approval (*added by migration*); property archival sets this to `'admin'` for newly cancelled inquiries |
 | `created_at` | TIMESTAMP | `CURRENT_TIMESTAMP` | |
 | `updated_at` | TIMESTAMP | `CURRENT_TIMESTAMP` | Updated on status or detail modifications (*added by migration*) |
 
@@ -188,7 +188,7 @@ Submitted → Requirements Submitted → Under Review → Approved → Completed
 
 ### 3.4 `notifications`
 
-Bi-directional inquiry lifecycle alerts for administrators (client cancellations/deletions) and clients (admin approvals).
+Bi-directional inquiry lifecycle alerts for administrators (client cancellations/deletions) and clients (admin approvals and property-archive cancellations).
 
 | Column | Type | Default | Notes |
 | :--- | :--- | :--- | :--- |

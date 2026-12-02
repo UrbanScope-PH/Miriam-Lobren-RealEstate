@@ -1272,14 +1272,20 @@
             safePayload.image_url = safePayload.gallery_images[0] || 'assets/images/property1.jpg';
         }
 
-        if (isLocalBackendReachableHost()) {
+        if (safePayload.status && String(safePayload.status).trim().toLowerCase() === 'archived'
+            && typeof location !== 'undefined' && location.protocol === 'file:') {
+            updated = archiveCachedPropertyForFileMode(id, safePayload);
+        } else if (isLocalBackendReachableHost()) {
             try {
                 const localRes = await localApiFetch(`/properties/${encodeURIComponent(id)}`, {
                     method: 'PUT',
                     body: JSON.stringify(safePayload)
                 });
                 if (localRes.ok) {
-                    updated = await localRes.json();
+                    const localBody = await localRes.json();
+                    updated = localBody?.data
+                        ? { ...localBody.data, cancelled_inquiries_count: Number(localBody.cancelled_inquiries_count || 0) }
+                        : localBody;
                 } else {
                     const errBody = await localRes.json().catch(() => ({}));
                     const errMsg = errBody.detail || errBody.error || errBody.message || `HTTP ${localRes.status}`;
@@ -1300,7 +1306,10 @@
                 });
                 if (res.ok) {
                     const data = await res.json().catch(() => ({}));
-                    updated = extractApiObjectPayload(data, 'property');
+                    const propertyData = extractApiObjectPayload(data, 'property');
+                    updated = propertyData && typeof propertyData === 'object'
+                        ? { ...propertyData, ...(data.cancelled_inquiries_count !== undefined ? { cancelled_inquiries_count: Number(data.cancelled_inquiries_count || 0) } : {}) }
+                        : propertyData;
                 } else {
                     const errBody = await res.json().catch(() => ({}));
                     const errMsg = errBody.error || errBody.message || errBody.detail || `HTTP ${res.status}`;
@@ -1319,12 +1328,14 @@
 
         // Immediately sync local storage property caches
         try {
+            const cacheRecord = updated && typeof updated === 'object' ? { ...updated } : updated;
+            if (cacheRecord && typeof cacheRecord === 'object') delete cacheRecord.cancelled_inquiries_count;
             ['cached_live_properties', 'urbanScopeProperties', 'properties'].forEach(key => {
                 const list = JSON.parse(localStorage.getItem(key) || '[]');
                 if (Array.isArray(list) && list.length > 0) {
                     const idx = list.findIndex(p => String(p.id) === String(id));
                     if (idx !== -1) {
-                        list[idx] = { ...list[idx], ...safePayload, ...(typeof updated === 'object' ? updated : {}) };
+                        list[idx] = { ...list[idx], ...safePayload, ...(typeof cacheRecord === 'object' ? cacheRecord : {}) };
                         persistPropertyListToCache(key, list);
                     }
                 }
@@ -1336,18 +1347,103 @@
         return updated;
     }
 
+    function archiveCachedPropertyForFileMode(id, propertyUpdates = {}) {
+        const propertyKeys = ['cached_live_properties', 'urbanScopeProperties', 'properties'];
+        let property = null;
+        let originalProperty = null;
+        let propertyFound = false;
+        propertyKeys.forEach((key) => {
+            try {
+                const list = JSON.parse(localStorage.getItem(key) || '[]');
+                if (!Array.isArray(list)) return;
+                const index = list.findIndex((item) => String(item?.id) === String(id));
+                if (index < 0) return;
+                propertyFound = true;
+                originalProperty = originalProperty || { ...list[index] };
+                property = property || { ...list[index] };
+                list[index] = { ...list[index], ...propertyUpdates, status: 'Archived' };
+                property = { ...property, ...propertyUpdates, status: 'Archived' };
+                localStorage.setItem(key, JSON.stringify(list));
+            } catch (_) {}
+        });
+        if (!propertyFound) return null;
+
+        const titleKey = String(originalProperty?.title || originalProperty?.property_title || originalProperty?.name || property?.title || '').replace(/^specific\s+property\s+inquiry\s*:\s*/i, '').trim().toLowerCase();
+        let cancelledCount = 0;
+        const cancelledIds = [];
+        try {
+            const inquiries = JSON.parse(localStorage.getItem('inquiries') || '[]');
+            if (Array.isArray(inquiries)) {
+                const nowIso = new Date().toISOString();
+                inquiries.forEach((inquiry) => {
+                    const status = String(inquiry?.status || '').trim().toLowerCase();
+                    if (['completed', 'closed', 'cancelled', 'canceled'].includes(status)) return;
+                    const inquiryTitle = String(inquiry?.property_title || inquiry?.propertyTitle || '').replace(/^specific\s+property\s+inquiry\s*:\s*/i, '').trim().toLowerCase();
+                    const matchesId = String(inquiry?.property_id ?? '') === String(id);
+                    if (!matchesId && (!titleKey || inquiryTitle !== titleKey)) return;
+
+                    inquiry.status = 'Cancelled';
+                    inquiry.cancelled_by = 'admin';
+                    inquiry.updated_at = nowIso;
+                    cancelledCount += 1;
+                    cancelledIds.push(String(inquiry.id));
+                    saveInquiryOverride(inquiry.id, { status: 'Cancelled', cancelled_by: 'admin', updated_at: nowIso });
+                    setInquiryCancelledBy(inquiry.id, 'admin');
+                    const clientEmail = String(inquiry?.client_email || inquiry?.email || '').trim().toLowerCase();
+                    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) {
+                        const inquiryCode = inquiry.inquiry_code || `INQ-2026-${String(inquiry.id).padStart(3, '0')}`;
+                        pushClientNotification({
+                            id: `archived_${inquiry.id}_${Date.now()}`,
+                            notifKey: `archived_${inquiry.id}`,
+                            type: 'cancelled',
+                            inquiryId: inquiry.id,
+                            client_email: clientEmail,
+                            property_title: inquiry.property_title || property.title || 'General Inquiry',
+                            client_name: inquiry.client_name || inquiry.name || 'Client',
+                            title: `Inquiry ${inquiryCode} Cancelled by Admin`,
+                            message: `Your inquiry for "${inquiry.property_title || property.title || 'this property'}" was cancelled because the property listing was archived.`,
+                            is_read: false,
+                            is_seen: false,
+                            created_at: nowIso,
+                            time: Date.now()
+                        });
+                    }
+                });
+                localStorage.setItem('inquiries', JSON.stringify(inquiries));
+            }
+        } catch (_) {}
+        try {
+            const adminEvents = JSON.parse(localStorage.getItem(ADMIN_EVENT_NOTIFS_KEY) || '[]');
+            if (Array.isArray(adminEvents) && cancelledIds.length > 0) {
+                localStorage.setItem(ADMIN_EVENT_NOTIFS_KEY, JSON.stringify(adminEvents.map((item) => (
+                    cancelledIds.includes(String(item?.inquiryId)) ? { ...item, is_read: true, is_seen: true } : item
+                ))));
+            }
+        } catch (_) {}
+        return { ...property, id, status: 'Archived', cancelled_inquiries_count: cancelledCount };
+    }
+
     async function setPropertyArchiveState(id, archive = true) {
         const targetStatus = archive ? 'Archived' : 'Available';
         let updated = null;
         let lastError = '';
+        let cancelledInquiriesCount = 0;
 
-        if (isLocalBackendReachableHost()) {
+        if (archive && typeof location !== 'undefined' && location.protocol === 'file:') {
+            updated = archiveCachedPropertyForFileMode(id);
+            if (updated) cancelledInquiriesCount = Number(updated.cancelled_inquiries_count || 0);
+        }
+
+        if (updated) {
+            // File-mode demo: the browser cache is the only available data source.
+        } else if (isLocalBackendReachableHost()) {
             try {
                 const endpoint = `/properties/${encodeURIComponent(id)}/${archive ? 'archive' : 'restore'}`;
                 const localRes = await localApiFetch(endpoint, { method: 'POST' });
                 if (localRes.ok) {
                     const body = await localRes.json().catch(() => ({}));
                     updated = body?.data || { id, status: targetStatus };
+                    cancelledInquiriesCount = Number(body?.cancelled_inquiries_count || 0);
                 } else {
                     const errBody = await localRes.json().catch(() => ({}));
                     lastError = errBody?.detail || errBody?.error || '';
@@ -1364,6 +1460,7 @@
                 const body = await res.json().catch(() => ({}));
                 if (res.ok && body && body.success !== false) {
                     updated = body.data || { id, status: targetStatus };
+                    cancelledInquiriesCount = Number(body.cancelled_inquiries_count || 0);
                 } else {
                     lastError = body?.error || '';
                 }
@@ -1384,7 +1481,9 @@
                 if (Array.isArray(list) && list.length > 0) {
                     const idx = list.findIndex(p => String(p.id) === String(id));
                     if (idx !== -1) {
-                        list[idx] = { ...list[idx], ...(typeof updated === 'object' ? updated : {}), status: targetStatus };
+                        const cacheRecord = updated && typeof updated === 'object' ? { ...updated } : updated;
+                        if (cacheRecord && typeof cacheRecord === 'object') delete cacheRecord.cancelled_inquiries_count;
+                        list[idx] = { ...list[idx], ...(typeof cacheRecord === 'object' ? cacheRecord : {}), status: targetStatus };
                         persistPropertyListToCache(key, list);
                     }
                 }
@@ -1393,7 +1492,10 @@
 
         invalidateReadCache('properties');
         emitPropertiesSyncSignal();
-        return true;
+        invalidateReadCache('inquiries');
+        return archive
+            ? { success: true, data: updated, cancelled_inquiries_count: cancelledInquiriesCount }
+            : true;
     }
 
     async function apiArchiveProperty(id) {
