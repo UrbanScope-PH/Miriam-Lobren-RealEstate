@@ -1,3 +1,4 @@
+import { recordAdminActivity } from '../lib/admin-activity.js';
 import { isAuthorizedAdminRole, readAdminSession } from '../lib/admin-session.js';
 import { parseJsonBody, sendEmailWithFallback, wrapEmailHtmlDocument } from '../lib/email-auth.js';
 import {
@@ -667,10 +668,13 @@ export default async function handler(req, res) {
         const updatedRaw = Array.isArray(rows) ? rows[0] : { ...existing, status: newStatus };
         const updated = { ...updatedRaw, cancelled_by: cancelledByVal };
 
-        if (newStatus.toLowerCase() === 'approved' && ownerEmail) {
-            const code = `INQ-2026-${String(inquiryId).padStart(3, '0')}`;
-            const propTitle = updated.property_title || 'General Inquiry';
-            const clientName = updated.client_name || 'Client';
+        const code = `INQ-2026-${String(inquiryId).padStart(3, '0')}`;
+        const propTitle = updated.property_title || 'General Inquiry';
+        const clientName = updated.client_name || 'Client';
+        const prevStatusLabel = String(existing.status || 'Under Review').trim();
+        const statusLower = newStatus.toLowerCase();
+
+        if (statusLower === 'approved' && ownerEmail) {
             await Promise.all([
                 insertNotificationSafe({
                     recipient_role: 'client',
@@ -697,9 +701,6 @@ export default async function handler(req, res) {
                 })
             ]);
         } else if (isCancelling && String(existing.status || '').toLowerCase() !== 'cancelled' && ownerEmail) {
-            const code = `INQ-2026-${String(inquiryId).padStart(3, '0')}`;
-            const propTitle = updated.property_title || 'General Inquiry';
-            const clientName = updated.client_name || 'Client';
             await insertNotificationSafe({
                 recipient_role: 'client',
                 recipient_email: ownerEmail,
@@ -713,6 +714,47 @@ export default async function handler(req, res) {
                 is_seen: false
             }, 'return=minimal');
         }
+
+        let actCode = 'inquiry_status_update';
+        let actLabel = 'Updated Inquiry Status';
+        if (statusLower === 'approved') {
+            actCode = 'inquiry_approve';
+            actLabel = 'Approved Inquiry';
+        } else if (statusLower === 'cancelled') {
+            actCode = 'inquiry_cancel';
+            actLabel = 'Cancelled Inquiry';
+        } else if (statusLower === 'completed') {
+            actCode = 'inquiry_complete';
+            actLabel = 'Completed Inquiry';
+        } else if (statusLower === 'scheduled') {
+            actCode = 'inquiry_schedule';
+            actLabel = 'Scheduled Viewing';
+        } else if (statusLower === 'contacted') {
+            actCode = 'inquiry_contact';
+            actLabel = 'Marked Contacted';
+        } else if (statusLower === 'under review' || statusLower === 'pending') {
+            actCode = 'inquiry_reopen';
+            actLabel = 'Reopened Inquiry';
+        }
+        await recordAdminActivity({
+            req,
+            actorId: session.id,
+            actorEmail: session.email,
+            category: 'inquiries',
+            action: actCode,
+            actionLabel: actLabel,
+            targetType: 'inquiry',
+            targetId: inquiryId,
+            targetLabel: `${code} — ${clientName}`,
+            summary: `Changed inquiry ${code} by ${clientName} (${propTitle}) from ${prevStatusLabel} to ${newStatus}.`,
+            details: {
+                inquiry_code: code,
+                property_title: propTitle,
+                client_name: clientName,
+                from_status: prevStatusLabel,
+                to_status: newStatus
+            }
+        });
 
         return jsonWithCookies({ success: true, data: updated }, 200, res);
     }
@@ -801,6 +843,23 @@ export default async function handler(req, res) {
         }
         if (!session.isStaff) {
             await notifyAdminCancelled(existing);
+        } else {
+            const code = `INQ-2026-${String(inquiryId).padStart(3, '0')}`;
+            const propTitle = String(existing.property_title || 'General Inquiry').trim();
+            const clientName = String(existing.client_name || 'Client').trim();
+            await recordAdminActivity({
+                req,
+                actorId: session.id,
+                actorEmail: session.email,
+                category: 'inquiries',
+                action: 'inquiry_delete',
+                actionLabel: 'Deleted Inquiry',
+                targetType: 'inquiry',
+                targetId: inquiryId,
+                targetLabel: `${code} — ${clientName}`,
+                summary: `Permanently deleted inquiry ${code} by ${clientName} for ${propTitle}.`,
+                details: { inquiry_code: code, property_title: propTitle, client_name: clientName }
+            });
         }
         return jsonWithCookies({ success: true, message: `Inquiry #${inquiryId} deleted.` }, 200, res);
     }

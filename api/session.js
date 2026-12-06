@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { fetchAdminActivityLogs, recordAdminActivity } from '../lib/admin-activity.js';
 import {
     createAdminSessionToken,
     isAuthorizedAdminRole,
@@ -309,6 +310,39 @@ async function handleSessionRequest(req, res) {
             );
         }
 
+        if (queryAction === 'activity-logs') {
+            const verified = await verifyLiveAdminSession(req);
+            if (!verified.ok || !verified.session) {
+                return jsonWithCookies(
+                    { success: false, error: verified.error || 'Administrator authentication required.' },
+                    verified.status === 503 ? 503 : 401,
+                    res,
+                    verified.clearCookies?.length ? { cookies: verified.clearCookies } : undefined
+                );
+            }
+            const result = await fetchAdminActivityLogs({
+                category: reqUrl.searchParams.get('category') || '',
+                search: reqUrl.searchParams.get('search') || '',
+                dateFrom: reqUrl.searchParams.get('date_from') || '',
+                dateTo: reqUrl.searchParams.get('date_to') || '',
+                todayStart: reqUrl.searchParams.get('today_start') || '',
+                limit: reqUrl.searchParams.get('limit') || 250,
+                offset: reqUrl.searchParams.get('offset') || 0
+            });
+            if (!result.ok) {
+                return jsonWithCookies({ success: false, error: result.error || 'Failed to load activity logs.' }, result.status || 502, res);
+            }
+            return jsonWithCookies({
+                success: true,
+                logs: result.logs,
+                data: result.logs,
+                total: result.total,
+                all_total: result.all_total,
+                stats: result.stats,
+                migration_pending: Boolean(result.migrationPending)
+            }, 200, res);
+        }
+
         return jsonWithCookies({ success: false, error: 'Unsupported session query action.' }, 400, res);
     }
 
@@ -327,6 +361,25 @@ async function handleSessionRequest(req, res) {
     if (action === 'logout') {
         if (!verifyCsrfIfAuthenticated(req)) {
             return jsonWithCookies({ success: false, error: 'CSRF validation failed.' }, 403, res);
+        }
+        const activeSession = getActiveSession(req);
+        if (activeSession) {
+            const activeRole = normalizeAccountRole(activeSession.role, activeSession.email);
+            if (isAuthorizedAdminRole(activeSession.email, activeRole)) {
+                await recordAdminActivity({
+                    req,
+                    actorId: activeSession.id,
+                    actorEmail: activeSession.email,
+                    category: 'auth',
+                    action: 'admin_logout',
+                    actionLabel: 'Signed Out',
+                    targetType: 'session',
+                    targetId: activeSession.id,
+                    targetLabel: activeSession.email,
+                    summary: 'Signed out of Admin Portal.',
+                    details: { method: 'logout' }
+                });
+            }
         }
         return jsonWithCookies({ success: true, message: 'Signed out.' }, 200, res, {
             cookies: buildClearSessionCookies(req)
@@ -377,6 +430,22 @@ async function handleSessionRequest(req, res) {
         }
 
         const { cookies, role, adminToken } = issueCookiesForUser(req, userRow);
+        if (isAuthorizedAdminRole(cleanEmail, role)) {
+            await recordAdminActivity({
+                req,
+                actorId: userRow.id,
+                actorEmail: cleanEmail,
+                actorName: userRow.full_name || '',
+                category: 'auth',
+                action: 'admin_login',
+                actionLabel: 'Signed In',
+                targetType: 'session',
+                targetId: userRow.id,
+                targetLabel: cleanEmail,
+                summary: 'Signed in to Admin Portal using email and password.',
+                details: { method: 'password' }
+            });
+        }
         return jsonWithCookies({
             success: true,
             ...(adminToken ? { token: adminToken } : {}),
@@ -468,12 +537,29 @@ async function handleSessionRequest(req, res) {
 
             const merged = { ...existing, ...patch };
             const { cookies, role, adminToken } = issueCookiesForUser(req, merged);
+            const mergedEmail = normalizeEmail(merged.email);
+            if (isAuthorizedAdminRole(mergedEmail, role)) {
+                await recordAdminActivity({
+                    req,
+                    actorId: merged.id,
+                    actorEmail: mergedEmail,
+                    actorName: merged.full_name || '',
+                    category: 'auth',
+                    action: 'admin_login_google',
+                    actionLabel: 'Signed In (Google)',
+                    targetType: 'session',
+                    targetId: merged.id,
+                    targetLabel: mergedEmail,
+                    summary: 'Signed in to Admin Portal using Google Sign-In.',
+                    details: { method: 'google' }
+                });
+            }
             return jsonWithCookies({
                 success: true,
                 ...(adminToken ? { token: adminToken } : {}),
                 admin_session_ready: Boolean(adminToken),
                 user: sanitizeUser(merged),
-                redirect_url: redirectForRole(normalizeEmail(merged.email), role),
+                redirect_url: redirectForRole(mergedEmail, role),
                 message: 'Google sign-in successful'
             }, 200, res, { cookies });
         }
@@ -745,6 +831,42 @@ async function handleSessionRequest(req, res) {
         }
         const rows = updateRes.data;
         const updatedUser = Array.isArray(rows) && rows[0] ? rows[0] : { ...currentUser, ...patch };
+        if (isStaff && isAuthorizedAdminRole(updatedUser.email || currentUser.email, sessionRole)) {
+            const changedFields = [];
+            const fieldLabels = [
+                ['full_name', 'Full Name'],
+                ['email', 'Email'],
+                ['phone', 'Phone'],
+                ['license_number', 'PRC License'],
+                ['title', 'Professional Title'],
+                ['brokerage', 'Brokerage'],
+                ['bio', 'Biography'],
+                ['avatar_url', 'Profile Photo']
+            ];
+            for (const [key, label] of fieldLabels) {
+                if (Object.prototype.hasOwnProperty.call(patch, key)
+                    && String(currentUser[key] || '').trim() !== String(updatedUser[key] || '').trim()) {
+                    changedFields.push(label);
+                }
+            }
+            if (changedFields.length > 0) {
+                const onlyAvatar = changedFields.length === 1 && changedFields[0] === 'Profile Photo';
+                await recordAdminActivity({
+                    req,
+                    actorId: updatedUser.id || currentUser.id,
+                    actorEmail: normalizeEmail(updatedUser.email || currentUser.email),
+                    actorName: updatedUser.full_name || currentUser.full_name || '',
+                    category: 'profile',
+                    action: onlyAvatar ? 'avatar_update' : 'profile_update',
+                    actionLabel: onlyAvatar ? 'Updated Profile Photo' : 'Updated Profile',
+                    targetType: 'profile',
+                    targetId: updatedUser.id || currentUser.id,
+                    targetLabel: updatedUser.full_name || updatedUser.email,
+                    summary: `Updated profile fields: ${changedFields.join(', ')}.`,
+                    details: { fields_changed: changedFields }
+                });
+            }
+        }
         const { cookies } = issueCookiesForUser(req, updatedUser);
         return jsonWithCookies({
             success: true,
@@ -810,6 +932,25 @@ async function handleSessionRequest(req, res) {
         const updatedUser = Array.isArray(rows) && rows[0]
             ? { ...rows[0], has_password: true }
             : { ...currentUser, password_hash: newHash, has_password: true, updated_at: nowIso };
+        const pwRole = normalizeAccountRole(updatedUser.role || currentUser.role, updatedUser.email || currentUser.email);
+        if (isAuthorizedAdminRole(updatedUser.email || currentUser.email, pwRole)) {
+            await recordAdminActivity({
+                req,
+                actorId: updatedUser.id || currentUser.id,
+                actorEmail: normalizeEmail(updatedUser.email || currentUser.email),
+                actorName: updatedUser.full_name || currentUser.full_name || '',
+                category: 'profile',
+                action: 'password_change',
+                actionLabel: 'Changed Password',
+                targetType: 'profile',
+                targetId: updatedUser.id || currentUser.id,
+                targetLabel: normalizeEmail(updatedUser.email || currentUser.email),
+                summary: userHasPassword
+                    ? 'Updated administrator account password.'
+                    : 'Set administrator account password.',
+                details: { had_previous_password: Boolean(userHasPassword) }
+            });
+        }
         const { cookies } = issueCookiesForUser(req, updatedUser);
         return jsonWithCookies({
             success: true,
@@ -989,6 +1130,22 @@ async function handleSessionRequest(req, res) {
                 google_email: rows[0].google_email || googleEmail
             }
             : { ...currentUser, ...patch };
+        if (isStaff) {
+            await recordAdminActivity({
+                req,
+                actorId: updatedUser.id || currentUser.id,
+                actorEmail: normalizeEmail(updatedUser.email || currentUser.email),
+                actorName: updatedUser.full_name || currentUser.full_name || '',
+                category: 'profile',
+                action: 'google_link',
+                actionLabel: 'Linked Google Account',
+                targetType: 'profile',
+                targetId: updatedUser.id || currentUser.id,
+                targetLabel: googleEmail,
+                summary: `Connected Google account (${googleEmail}) to administrator profile.`,
+                details: { google_email: googleEmail }
+            });
+        }
         const { cookies } = issueCookiesForUser(req, updatedUser);
         return jsonWithCookies({
             success: true,

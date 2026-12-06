@@ -12,8 +12,9 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from backend.activity_log import extract_client_ip, record_admin_activity
 from backend.auth import MAIN_ADMIN_EMAIL, hash_password, require_main_admin, require_superadmin
 from backend.database import DB_PATH, get_db_connection, row_to_dict
 from backend.models import SuperadminCreateUser, SuperadminUpdateUser, UserRoleUpdate
@@ -503,7 +504,7 @@ def update_user_role(user_id: int, payload: UserRoleUpdate, current_superadmin: 
 
 
 @router.put("/api/superadmin/users/{user_id}", tags=["Superadmin"])
-def superadmin_update_user(user_id: int, payload: SuperadminUpdateUser, current_superadmin: dict = Depends(require_superadmin)):
+def superadmin_update_user(user_id: int, payload: SuperadminUpdateUser, request: Request, current_superadmin: dict = Depends(require_superadmin)):
     """Modifies a user account's profile details and optional password (roles are locked to single-admin policy)."""
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -600,11 +601,37 @@ def superadmin_update_user(user_id: int, payload: SuperadminUpdateUser, current_
         except Exception:
             pass
 
+    changed_parts = []
+    if payload.full_name is not None and payload.full_name.strip() != (target_user["full_name"] or "").strip():
+        changed_parts.append("Full Name")
+    if next_email != target_email:
+        changed_parts.append(f"Email ({target_email} -> {next_email})")
+    if payload.phone is not None and payload.phone.strip() != (target_user["phone"] or "").strip():
+        changed_parts.append("Phone")
+    if new_pwd_hash:
+        changed_parts.append("Password")
+
+    if changed_parts:
+        record_admin_activity(
+            actor_id=current_superadmin.get("id"),
+            actor_email=current_superadmin.get("email", ""),
+            actor_name=current_superadmin.get("full_name", ""),
+            category="accounts",
+            action="account_update",
+            action_label="Updated Account",
+            target_type="user",
+            target_id=user_id,
+            target_label=next_email,
+            summary=f"Updated account {next_email} ({', '.join(changed_parts)}).",
+            details={"fields_changed": changed_parts, "target_role": target_role},
+            ip_address=extract_client_ip(request),
+        )
+
     return {"success": True, "message": "User account updated successfully.", "user": updated_user}
 
 
 @router.post("/api/superadmin/users", tags=["Superadmin"])
-def superadmin_create_user(payload: SuperadminCreateUser, current_superadmin: dict = Depends(require_superadmin)):
+def superadmin_create_user(payload: SuperadminCreateUser, request: Request, current_superadmin: dict = Depends(require_superadmin)):
     """Creates a new Client User account directly from the executive console."""
     clean_email = payload.email.strip().lower()
     conn = get_db_connection()
@@ -653,11 +680,26 @@ def superadmin_create_user(payload: SuperadminCreateUser, current_superadmin: di
 
     _sync_create_user_to_supabase(clean_email, password_hash, clean_name, clean_phone, assigned_role)
 
+    record_admin_activity(
+        actor_id=current_superadmin.get("id"),
+        actor_email=current_superadmin.get("email", ""),
+        actor_name=current_superadmin.get("full_name", ""),
+        category="accounts",
+        action="account_create",
+        action_label="Created Account",
+        target_type="user",
+        target_id=new_id,
+        target_label=clean_email,
+        summary=f"Created client account for {clean_name} ({clean_email}).",
+        details={"full_name": clean_name, "email": clean_email, "role": assigned_role},
+        ip_address=extract_client_ip(request),
+    )
+
     return {"success": True, "message": "Account created successfully.", "user": new_user}
 
 
 @router.delete("/api/superadmin/users/{user_id}", tags=["Superadmin"])
-def delete_user_account(user_id: int, current_superadmin: dict = Depends(require_superadmin)):
+def delete_user_account(user_id: int, request: Request, current_superadmin: dict = Depends(require_superadmin)):
     """Deletes a user account and all associated inquiry history. The main Realty Admin account is protected."""
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -702,6 +744,21 @@ def delete_user_account(user_id: int, current_superadmin: dict = Depends(require
     conn.close()
 
     _sync_delete_user_to_supabase(target_email, user_id)
+
+    record_admin_activity(
+        actor_id=current_superadmin.get("id"),
+        actor_email=current_superadmin.get("email", ""),
+        actor_name=current_superadmin.get("full_name", ""),
+        category="accounts",
+        action="account_delete",
+        action_label="Deleted Account",
+        target_type="user",
+        target_id=user_id,
+        target_label=target_email,
+        summary=f"Deleted account {target_email} and associated inquiry history.",
+        details={"deleted_email": target_email, "deleted_user_id": user_id},
+        ip_address=extract_client_ip(request),
+    )
 
     return {
         "success": True,

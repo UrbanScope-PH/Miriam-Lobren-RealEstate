@@ -1898,6 +1898,7 @@ async function _loadDashboardDataInner(options = {}) {
         renderInquiryRows(inquiries);
         updateInquiryDonut(inquiries);
         renderDashboardProperties(properties);
+        loadDashboardActivityPreview(isPoll || forceProperties || forceInquiries || forceUsers);
 
         if (typeof window.loadAdminNotifications === "function") {
             window.loadAdminNotifications(inquiries);
@@ -1905,6 +1906,116 @@ async function _loadDashboardDataInner(options = {}) {
 
     } catch (error) {
         console.error("Unable to load dashboard data:", error);
+    }
+}
+
+const DASH_ACTIVITY_CAT_LABELS = {
+    properties: { label: "Properties", cls: "cat-properties" },
+    inquiries: { label: "Inquiries", cls: "cat-inquiries" },
+    accounts: { label: "Accounts", cls: "cat-accounts" },
+    profile: { label: "Profile", cls: "cat-profile" },
+    auth: { label: "Sign-In / Out", cls: "cat-auth" }
+};
+
+function formatActivityDateTime(raw) {
+    if (!raw) return { dateStr: "Just now", relStr: "" };
+    let text = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text)) {
+        text = text.replace(" ", "T") + "Z";
+    }
+    const dt = new Date(text);
+    if (Number.isNaN(dt.getTime())) return { dateStr: "Unknown date", relStr: "" };
+    const dateStr = dt.toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+    });
+    const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+    let relStr = "Just now";
+    if (diffSec >= 86400) {
+        const d = Math.floor(diffSec / 86400);
+        relStr = `${d}d ago`;
+    } else if (diffSec >= 3600) {
+        relStr = `${Math.floor(diffSec / 3600)}h ago`;
+    } else if (diffSec >= 60) {
+        relStr = `${Math.floor(diffSec / 60)}m ago`;
+    }
+    return { dateStr, relStr };
+}
+
+async function loadDashboardActivityPreview(forceRefresh = false) {
+    const tbody = document.getElementById("recentActivityRows");
+    const mobileList = document.getElementById("recentActivityMobileList");
+    const badge = document.getElementById("dashActivityCountBadge");
+    if (!tbody && !mobileList) return;
+    if (typeof window.apiGetAdminActivityLogs !== "function") return;
+
+    const res = await window.apiGetAdminActivityLogs({ limit: 5, forceRefresh });
+    if (!res) {
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="5" class="empty-message">Unable to load recent activity right now.</td></tr>';
+        }
+        if (mobileList) {
+            mobileList.innerHTML = '<div class="empty-message">Unable to load recent activity right now.</div>';
+        }
+        return;
+    }
+
+    const logs = Array.isArray(res.logs) ? res.logs.slice(0, 5) : [];
+    const total = Number(res.all_total || res.total || logs.length || 0);
+    if (badge) {
+        badge.textContent = total > 5 ? `Latest 5 of ${total}` : `${logs.length} event${logs.length === 1 ? "" : "s"}`;
+    }
+
+    if (!logs.length) {
+        const emptyText = "No recorded admin activity yet. Actions you take across listings, inquiries, accounts, or profile will show up here.";
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-message">${escapeHTML(emptyText)}</td></tr>`;
+        }
+        if (mobileList) {
+            mobileList.innerHTML = `<div class="empty-message">${escapeHTML(emptyText)}</div>`;
+        }
+        return;
+    }
+
+    if (tbody) {
+        tbody.innerHTML = logs.map((log) => {
+            const cat = DASH_ACTIVITY_CAT_LABELS[String(log.category || "").toLowerCase()] || { label: "General", cls: "cat-auth" };
+            const { dateStr, relStr } = formatActivityDateTime(log.created_at);
+            const targetDisplay = log.target_label || (log.target_id ? `#${log.target_id}` : "—");
+            return `
+                <tr>
+                    <td><strong>${escapeHTML(dateStr)}</strong><span class="dash-activity-time-sub">${escapeHTML(relStr)}</span></td>
+                    <td><span class="dash-activity-cat-badge ${cat.cls}">${escapeHTML(cat.label)}</span></td>
+                    <td><strong>${escapeHTML(log.action_label || log.action || "Action")}</strong></td>
+                    <td class="dash-activity-target">${escapeHTML(targetDisplay)}</td>
+                    <td class="dash-activity-summary">${escapeHTML(log.summary || "—")}</td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    if (mobileList) {
+        mobileList.innerHTML = logs.map((log) => {
+            const cat = DASH_ACTIVITY_CAT_LABELS[String(log.category || "").toLowerCase()] || { label: "General", cls: "cat-auth" };
+            const { dateStr, relStr } = formatActivityDateTime(log.created_at);
+            const targetDisplay = log.target_label || (log.target_id ? `#${log.target_id}` : "—");
+            return `
+                <article class="dash-activity-mobile-card">
+                    <div class="dash-activity-mobile-head">
+                        <div>
+                            <div class="dash-activity-mobile-title">${escapeHTML(log.action_label || log.action || "Action")}</div>
+                            <span class="dash-activity-time-sub">${escapeHTML(dateStr)} · ${escapeHTML(relStr)}</span>
+                        </div>
+                        <span class="dash-activity-cat-badge ${cat.cls}">${escapeHTML(cat.label)}</span>
+                    </div>
+                    <div class="dash-activity-target">${escapeHTML(targetDisplay)}</div>
+                    <p class="dash-activity-summary dash-activity-mobile-summary">${escapeHTML(log.summary || "—")}</p>
+                </article>
+            `;
+        }).join("");
     }
 }
 

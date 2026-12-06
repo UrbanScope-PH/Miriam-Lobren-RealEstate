@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from backend.database import init_db
 from backend.middleware import rbac_admin_guard_middleware
 from backend.routers import (
+    activity_router,
     auth_router,
     inquiries_router,
     properties_router,
@@ -124,6 +125,7 @@ app.include_router(auth_router)
 app.include_router(properties_router)
 app.include_router(inquiries_router)
 app.include_router(superadmin_router)
+app.include_router(activity_router)
 
 # Register portal shortcuts, StaticFiles mounts, legacy redirects, and root landing pages
 register_web_hosting(app, FRONTEND_DIR)

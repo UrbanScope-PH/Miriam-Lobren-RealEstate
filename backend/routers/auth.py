@@ -16,6 +16,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
 
+from backend.activity_log import extract_client_ip, record_admin_activity
 from backend.auth import (
     create_access_token,
     get_current_user_from_request,
@@ -855,6 +856,22 @@ def login_user(payload: UserLogin, request: Request, response: Response):
     # Set cookie for server-side page navigation guards
     _set_auth_cookies(response, request, token)
 
+    if is_main_admin_email(user_email) or str(user_role or "").lower() in ("admin", "superadmin"):
+        record_admin_activity(
+            actor_id=user_dict.get("id"),
+            actor_email=user_email,
+            actor_name=user_dict.get("full_name", ""),
+            category="auth",
+            action="admin_login",
+            action_label="Signed In",
+            target_type="session",
+            target_id=user_dict.get("id"),
+            target_label=user_email,
+            summary="Signed in to Admin Portal using email and password.",
+            details={"method": "password"},
+            ip_address=extract_client_ip(request),
+        )
+
     if is_main_admin_email(user_email):
         redirect_url = "/pages/admin/dashboard.html"
     else:
@@ -972,6 +989,22 @@ def google_authenticate(payload: GoogleAuthRequest, request: Request, response: 
         })
 
         _set_auth_cookies(response, request, token)
+
+        if is_main_admin_email(user_email) or str(user_role or "").lower() in ("admin", "superadmin"):
+            record_admin_activity(
+                actor_id=user_dict.get("id"),
+                actor_email=user_email,
+                actor_name=user_dict.get("full_name", ""),
+                category="auth",
+                action="admin_login_google",
+                action_label="Signed In (Google)",
+                target_type="session",
+                target_id=user_dict.get("id"),
+                target_label=user_email,
+                summary="Signed in to Admin Portal using Google Sign-In.",
+                details={"method": "google"},
+                ip_address=extract_client_ip(request),
+            )
 
         if is_main_admin_email(user_email):
             redirect_url = "/pages/admin/dashboard.html"
@@ -1138,8 +1171,31 @@ def complete_google_registration(payload: GoogleRegistrationComplete, request: R
 
 
 @router.post("/api/auth/logout", tags=["Auth"])
-def logout_user(response: Response):
+def logout_user(request: Request, response: Response):
     """Sign out endpoint that invalidates session and CSRF cookies."""
+    try:
+        caller = get_current_user_from_request(request)
+        if caller and (
+            is_main_admin_email(caller.get("email", ""))
+            or str(caller.get("role") or "").lower() in ("admin", "superadmin")
+        ):
+            record_admin_activity(
+                actor_id=caller.get("id"),
+                actor_email=caller.get("email", ""),
+                actor_name=caller.get("full_name", ""),
+                category="auth",
+                action="admin_logout",
+                action_label="Signed Out",
+                target_type="session",
+                target_id=caller.get("id"),
+                target_label=caller.get("email", ""),
+                summary="Signed out of Admin Portal.",
+                details={"method": "logout"},
+                ip_address=extract_client_ip(request),
+            )
+    except Exception:
+        pass
+
     for cookie_name in ("access_token", "urbanscope_user_session", "urbanscope_admin_session", CSRF_COOKIE_NAME):
         response.delete_cookie(key=cookie_name, path="/")
     return {"success": True, "message": "Sign out successful"}
@@ -1155,7 +1211,7 @@ def get_current_user_profile(user: dict = Depends(require_user)):
 # PROFILE & PASSWORD MANAGEMENT ENDPOINTS
 # ==========================================================
 
-def _update_user_profile_impl(payload: AdminProfileUpdate, user: dict, *, allow_staff_fields: bool) -> UserResponse:
+def _update_user_profile_impl(payload: AdminProfileUpdate, user: dict, *, allow_staff_fields: bool, request: Optional[Request] = None) -> UserResponse:
     conn = get_db_connection()
     cursor = conn.cursor()
     user_id = user["id"]
@@ -1165,6 +1221,7 @@ def _update_user_profile_impl(payload: AdminProfileUpdate, user: dict, *, allow_
         conn.close()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
+    before_row = dict(target_row)
     updates = []
     params = []
 
@@ -1269,6 +1326,41 @@ def _update_user_profile_impl(payload: AdminProfileUpdate, user: dict, *, allow_
             )
         except Exception:
             pass
+    else:
+        updated_dict = dict(updated_row)
+        actor_email = str(updated_dict.get("email") or "").strip().lower()
+        actor_role = str(updated_dict.get("role") or "").strip().lower()
+        if is_main_admin_email(actor_email) or actor_role in ("admin", "superadmin"):
+            changed_fields = []
+            field_labels = [
+                ("full_name", "Full Name"),
+                ("email", "Email"),
+                ("phone", "Phone"),
+                ("license_number", "PRC License"),
+                ("title", "Professional Title"),
+                ("brokerage", "Brokerage"),
+                ("bio", "Biography"),
+                ("avatar_url", "Profile Photo"),
+            ]
+            for key, label in field_labels:
+                if str(before_row.get(key) or "").strip() != str(updated_dict.get(key) or "").strip():
+                    changed_fields.append(label)
+            if changed_fields:
+                only_avatar = changed_fields == ["Profile Photo"]
+                record_admin_activity(
+                    actor_id=updated_dict.get("id"),
+                    actor_email=actor_email,
+                    actor_name=updated_dict.get("full_name", ""),
+                    category="profile",
+                    action="avatar_update" if only_avatar else "profile_update",
+                    action_label="Updated Profile Photo" if only_avatar else "Updated Profile",
+                    target_type="profile",
+                    target_id=updated_dict.get("id"),
+                    target_label=updated_dict.get("full_name") or actor_email,
+                    summary=f"Updated profile fields: {', '.join(changed_fields)}.",
+                    details={"fields_changed": changed_fields},
+                    ip_address=extract_client_ip(request),
+                )
 
     return UserResponse(**sanitize_user_dict(dict(updated_row)))
 
@@ -1276,20 +1368,22 @@ def _update_user_profile_impl(payload: AdminProfileUpdate, user: dict, *, allow_
 @router.put("/api/admin/profile", response_model=UserResponse, tags=["Admin"])
 def update_admin_profile(
     payload: AdminProfileUpdate,
+    request: Request,
     user: dict = Depends(require_admin),
 ):
     """Updates personal and professional profile details for the authenticated admin."""
-    return _update_user_profile_impl(payload, user, allow_staff_fields=True)
+    return _update_user_profile_impl(payload, user, allow_staff_fields=True, request=request)
 
 
 @router.put("/api/auth/me", response_model=UserResponse, tags=["Auth"])
 def update_current_user_profile(
     payload: AdminProfileUpdate,
+    request: Request,
     user: dict = Depends(require_user),
 ):
     """Updates profile details for the active authenticated user."""
     is_staff = (user.get("role") or "").lower() in ("admin", "superadmin")
-    return _update_user_profile_impl(payload, user, allow_staff_fields=is_staff)
+    return _update_user_profile_impl(payload, user, allow_staff_fields=is_staff, request=request)
 
 
 def _update_user_password_impl(payload: PasswordChangeRequest, request: Request, user: dict) -> dict:
@@ -1346,6 +1440,24 @@ def _update_user_password_impl(payload: PasswordChangeRequest, request: Request,
         pass
 
     clean_user = sanitize_user_dict(dict(updated_row)) if updated_row else None
+    actor_email = str((updated_row["email"] if updated_row else user.get("email")) or "").strip().lower()
+    actor_role = str((updated_row["role"] if updated_row else user.get("role")) or "").strip().lower()
+    if is_main_admin_email(actor_email) or actor_role in ("admin", "superadmin"):
+        record_admin_activity(
+            actor_id=user_id,
+            actor_email=actor_email,
+            actor_name=updated_row["full_name"] if updated_row else user.get("full_name", ""),
+            category="profile",
+            action="password_change",
+            action_label="Changed Password",
+            target_type="profile",
+            target_id=user_id,
+            target_label=actor_email,
+            summary="Updated administrator account password." if user_has_password else "Set administrator account password.",
+            details={"had_previous_password": bool(user_has_password)},
+            ip_address=extract_client_ip(request),
+        )
+
     return {
         "success": True,
         "user": clean_user,
@@ -1512,6 +1624,22 @@ def link_google_account(
             _sync_google_link_to_supabase(current_email, google_sub, google_email)
     except Exception:
         pass
+
+    if is_current_admin or str(updated_row["role"] or "").lower() in ("admin", "superadmin"):
+        record_admin_activity(
+            actor_id=user_id,
+            actor_email=current_email,
+            actor_name=updated_row["full_name"] or "",
+            category="profile",
+            action="google_link",
+            action_label="Linked Google Account",
+            target_type="profile",
+            target_id=user_id,
+            target_label=google_email,
+            summary=f"Connected Google account ({google_email}) to administrator profile.",
+            details={"google_email": google_email},
+            ip_address=extract_client_ip(request),
+        )
 
     return {
         "success": True,

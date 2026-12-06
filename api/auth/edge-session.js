@@ -1,6 +1,8 @@
+import { recordAdminActivity } from '../../lib/admin-activity.js';
 import {
     createAdminSessionToken,
-    isAuthorizedAdminRole
+    isAuthorizedAdminRole,
+    readAdminSession
 } from '../../lib/admin-session.js';
 import {
     buildClearSessionCookies,
@@ -131,6 +133,22 @@ export default {
             if (!verifyCsrfIfAuthenticated(request)) {
                 return jsonWithCookies({ success: false, error: 'This request is not allowed.' }, 403);
             }
+            const existingSession = readAdminSession(request);
+            if (existingSession && isAuthorizedAdminRole(existingSession.email, existingSession.role)) {
+                await recordAdminActivity({
+                    req: request,
+                    actorId: existingSession.id,
+                    actorEmail: existingSession.email,
+                    category: 'auth',
+                    action: 'admin_logout',
+                    actionLabel: 'Signed Out',
+                    targetType: 'session',
+                    targetId: existingSession.id,
+                    targetLabel: existingSession.email,
+                    summary: 'Signed out of Admin Portal.',
+                    details: { method: 'edge_session_delete' }
+                });
+            }
             return jsonWithCookies({ success: true }, 200, null, { cookies: buildClearSessionCookies(request) });
         }
 
@@ -183,7 +201,23 @@ export default {
                     return jsonWithCookies({ success: false, error: 'This Google account does not have admin access.' }, 403);
                 }
 
-                return createSessionResponse(request, cloudUser || { id: identity.id, email: resolvedEmail, role });
+                const loggedUser = cloudUser || { id: identity.id, email: resolvedEmail, role };
+                await recordAdminActivity({
+                    req: request,
+                    actorId: loggedUser.id,
+                    actorEmail: resolvedEmail,
+                    actorName: loggedUser.full_name || '',
+                    category: 'auth',
+                    action: 'admin_login_google',
+                    actionLabel: 'Signed In (Google)',
+                    targetType: 'session',
+                    targetId: loggedUser.id,
+                    targetLabel: resolvedEmail,
+                    summary: 'Signed in to Admin Portal using Google Sign-In.',
+                    details: { method: 'google' }
+                });
+
+                return createSessionResponse(request, loggedUser);
             }
 
             // Option 2: Email & Password Sign-In (requires verified PBKDF2 hash in cloud DB)
@@ -212,6 +246,21 @@ export default {
                 if (!cloudUser.password_hash || !verifyPBKDF2Password(password, cloudUser.password_hash)) {
                     return jsonWithCookies({ success: false, error: 'Incorrect email or password.' }, 401);
                 }
+
+                await recordAdminActivity({
+                    req: request,
+                    actorId: cloudUser.id,
+                    actorEmail: resolvedEmail,
+                    actorName: cloudUser.full_name || '',
+                    category: 'auth',
+                    action: 'admin_login',
+                    actionLabel: 'Signed In',
+                    targetType: 'session',
+                    targetId: cloudUser.id,
+                    targetLabel: resolvedEmail,
+                    summary: 'Signed in to Admin Portal using email and password.',
+                    details: { method: 'password' }
+                });
 
                 return createSessionResponse(request, cloudUser);
             }

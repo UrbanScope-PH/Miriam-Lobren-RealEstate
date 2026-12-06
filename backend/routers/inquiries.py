@@ -11,6 +11,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 
+from backend.activity_log import extract_client_ip, record_admin_activity
 from backend.auth import (
     is_main_admin_email,
     require_admin,
@@ -231,6 +232,7 @@ def list_my_inquiries(
 @router.patch("/api/inquiries/{inquiry_id}", tags=["Inquiries"])
 def modify_inquiry(
     inquiry_id: int,
+    request: Request,
     payload: dict = Body(...),
     current_user: dict = Depends(require_user)
 ):
@@ -401,6 +403,51 @@ def modify_inquiry(
     conn.commit()
     conn.close()
 
+    if is_admin:
+        prev_status_label = str(inq.get("status") or "Under Review").strip()
+        next_status_label = str(updated_inq.get("status") or prev_status_label).strip()
+        status_lower = next_status_label.lower()
+        if requested_status is not None and status_lower != current_status:
+            if status_lower == "approved":
+                act_code, act_label = "inquiry_approve", "Approved Inquiry"
+            elif status_lower == "cancelled":
+                act_code, act_label = "inquiry_cancel", "Cancelled Inquiry"
+            elif status_lower == "completed":
+                act_code, act_label = "inquiry_complete", "Completed Inquiry"
+            elif status_lower == "scheduled":
+                act_code, act_label = "inquiry_schedule", "Scheduled Viewing"
+            elif status_lower == "contacted":
+                act_code, act_label = "inquiry_contact", "Marked Contacted"
+            elif status_lower in ("under review", "pending"):
+                act_code, act_label = "inquiry_reopen", "Reopened Inquiry"
+            else:
+                act_code, act_label = "inquiry_status_update", "Updated Inquiry Status"
+            act_summary = f"Changed inquiry {code} by {client_name} ({prop_title}) from {prev_status_label} to {next_status_label}."
+        else:
+            act_code, act_label = "inquiry_update", "Updated Inquiry"
+            act_summary = f"Updated details on inquiry {code} by {client_name} ({prop_title})."
+
+        record_admin_activity(
+            actor_id=current_user.get("id"),
+            actor_email=current_user.get("email", ""),
+            actor_name=current_user.get("full_name", ""),
+            category="inquiries",
+            action=act_code,
+            action_label=act_label,
+            target_type="inquiry",
+            target_id=inquiry_id,
+            target_label=f"{code} — {client_name}",
+            summary=act_summary,
+            details={
+                "inquiry_code": code,
+                "property_title": prop_title,
+                "client_name": client_name,
+                "from_status": prev_status_label,
+                "to_status": next_status_label,
+            },
+            ip_address=extract_client_ip(request),
+        )
+
     if requested_status and requested_status.lower() == "approved" and current_status != "approved":
         _dispatch_approval_email_async(inq_email, code, prop_title, client_name)
 
@@ -410,6 +457,7 @@ def modify_inquiry(
 @router.delete("/api/inquiries/{inquiry_id}", tags=["Inquiries"])
 def delete_inquiry(
     inquiry_id: int,
+    request: Request,
     current_user: dict = Depends(require_user)
 ):
     """
@@ -461,6 +509,22 @@ def delete_inquiry(
 
     conn.commit()
     conn.close()
+
+    if is_admin:
+        record_admin_activity(
+            actor_id=current_user.get("id"),
+            actor_email=current_user.get("email", ""),
+            actor_name=current_user.get("full_name", ""),
+            category="inquiries",
+            action="inquiry_delete",
+            action_label="Deleted Inquiry",
+            target_type="inquiry",
+            target_id=inquiry_id,
+            target_label=f"{code} — {client_name}",
+            summary=f"Permanently deleted inquiry {code} by {client_name} for {prop_title}.",
+            details={"inquiry_code": code, "property_title": prop_title, "client_name": client_name},
+            ip_address=extract_client_ip(request),
+        )
 
     return {"success": True, "message": f"Inquiry #{inquiry_id} successfully deleted"}
 

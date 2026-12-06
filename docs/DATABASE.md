@@ -205,6 +205,27 @@ Bi-directional inquiry lifecycle alerts for administrators (client cancellations
 | `is_seen` | INTEGER | `0` | `0` = unseen, `1` = seen/toasted (prevents repeat notifications across devices) |
 | `created_at` | TIMESTAMP | `CURRENT_TIMESTAMP` | |
 
+### 3.5 `admin_activity_logs`
+
+Persistent audit trail of Realty Administrator actions (`properties`, `inquiries`, `accounts`, `profile`, `auth`).
+
+| Column | Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `id` | INTEGER | PK, AUTOINCREMENT | |
+| `actor_id` | INTEGER | — | Acting admin user ID |
+| `actor_email` | TEXT | `''` | Acting administrator email |
+| `actor_name` | TEXT | `'Miriam Lobren'` | Display name snapshot |
+| `category` | TEXT | `'general'` | `'properties'`, `'inquiries'`, `'accounts'`, `'profile'`, `'auth'`, `'general'` |
+| `action` | TEXT | NOT NULL | Machine action code (`property_create`, `inquiry_approve`, `admin_login`, etc.) |
+| `action_label` | TEXT | `''` | Human-readable action badge/label |
+| `target_type` | TEXT | `''` | `'property'`, `'inquiry'`, `'user'`, `'profile'`, `'session'` |
+| `target_id` | TEXT | `''` | Stringified target resource identifier |
+| `target_label` | TEXT | `''` | Display label for target entity |
+| `summary` | TEXT | `''` | Single-sentence plain-English summary of what changed |
+| `details_json` | TEXT | `'{}'` | Redacted JSON diff/metadata (`changes` array omits passwords/tokens/data-URLs) |
+| `ip_address` | TEXT | `''` | Best-effort client IP |
+| `created_at` | TIMESTAMP | `CURRENT_TIMESTAMP` | Stored in UTC ISO 8601 |
+
 ---
 
 ## 4. Search Normalisation
@@ -393,6 +414,7 @@ erDiagram
 | `appointments` | Scheduled property walkthroughs | `client_id` -> `users.id`, `agent_id` -> `users.id`, `property_id` -> `properties.id` |
 | `testimonials` | Verified client reviews & ratings | `user_id` -> `users.id` |
 | `notifications` | In-app alerts for users and agents | `user_id` -> `users.id` (CASCADE) |
+| `admin_activity_logs` | Persistent audit log of administrator actions | Locked strictly to `service_role` under RLS |
 
 ### 9.2 Triggers & Views
 
@@ -452,6 +474,8 @@ supabase/
                                              Adds users.has_password boolean column (DEFAULT TRUE), updates protect_user_email_verification() trigger guard, and reloads PostgREST schema cache
   migrations/20261126220000_add_user_google_email.sql
                                              Adds users.google_email column with partial unique index, backfills linked rows, guards google_id/google_email in protect_user_email_verification(), and reloads PostgREST schema cache
+  migrations/20261206165000_add_admin_activity_logs.sql
+                                             Creates service_role-locked public.admin_activity_logs table and indexes for Realty Administrator audit history and CSV/print reporting
   seed.sql                                   Demo data (users, 6 properties, inquiries, ...)
   scripts/                                   One-off data fixes to paste into the SQL Editor (never auto-run)
 ```

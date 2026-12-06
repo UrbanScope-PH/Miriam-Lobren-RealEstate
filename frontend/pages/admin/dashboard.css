@@ -3490,6 +3490,122 @@
     }
 }
 
+/* RECENT ACTIVITY WIDGET */
+.dash-activity-cat-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.dash-activity-cat-badge.cat-properties {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    border-color: var(--status-success-border);
+}
+
+.dash-activity-cat-badge.cat-inquiries {
+    background: var(--status-info-bg);
+    color: var(--status-info-text);
+    border-color: var(--status-info-border);
+}
+
+.dash-activity-cat-badge.cat-accounts {
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+    border-color: var(--status-warning-border);
+}
+
+.dash-activity-cat-badge.cat-profile {
+    background: var(--light-green);
+    color: var(--dark-green);
+    border-color: var(--green-border-soft);
+}
+
+.dash-activity-cat-badge.cat-auth {
+    background: var(--surface-hover);
+    color: var(--text-dark);
+    border-color: var(--border-color);
+}
+
+.dash-activity-target {
+    font-weight: 600;
+    color: var(--dark-green);
+    max-width: 200px;
+}
+
+.dash-activity-summary {
+    color: var(--text-muted);
+    max-width: 360px;
+}
+
+.dash-activity-time-sub {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+html.dark-mode .dash-activity-target,
+html[data-theme="dark"] .dash-activity-target {
+    color: #9be0b0;
+}
+
+html.dark-mode .dash-activity-cat-badge.cat-profile,
+html[data-theme="dark"] .dash-activity-cat-badge.cat-profile {
+    background: rgba(45, 92, 57, 0.34);
+    color: #b7efc7;
+    border-color: rgba(155, 224, 176, 0.28);
+}
+
+html.dark-mode .dash-activity-cat-badge.cat-auth,
+html[data-theme="dark"] .dash-activity-cat-badge.cat-auth {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-dark);
+    border-color: var(--border-color);
+}
+
+@media (max-width: 768px) {
+    #recentActivity .mobile-cards-list {
+        padding: 4px 0 0 !important;
+        gap: 12px;
+    }
+
+    .dash-activity-mobile-card {
+        background: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .dash-activity-mobile-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .dash-activity-mobile-title {
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--text-dark);
+    }
+
+    .dash-activity-mobile-summary {
+        font-size: 13px;
+        color: var(--text-muted);
+        line-height: 1.45;
+    }
+}
+
+
 
 
 

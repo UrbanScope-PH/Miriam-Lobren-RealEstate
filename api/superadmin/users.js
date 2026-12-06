@@ -10,6 +10,7 @@ import {
     parseJsonBody,
     updateCloudUserById
 } from '../../lib/email-auth.js';
+import { recordAdminActivity } from '../../lib/admin-activity.js';
 import { isMainAdminEmail, MAIN_ADMIN_EMAIL } from '../../lib/admin-session.js';
 import {
     checkRateLimit,
@@ -120,6 +121,20 @@ export default async function handler(req, res) {
                     : null)
                 : await insertCloudUser(fields);
             if (!user) return jsonResponse({ success: false, error: 'An account with this email already exists.' }, 409, res);
+            await recordAdminActivity({
+                req,
+                actorId: adminCheck.session?.id,
+                actorEmail: adminCheck.session?.email,
+                actorName: adminCheck.user?.full_name || '',
+                category: 'accounts',
+                action: 'account_create',
+                actionLabel: 'Created Account',
+                targetType: 'user',
+                targetId: user.id ?? '',
+                targetLabel: email,
+                summary: `Created client account for ${fullName} (${email}).`,
+                details: { full_name: fullName, email, role: fields.role }
+            });
             return jsonResponse({ success: true, message: 'Account created successfully.', user: sanitizeUser(user) }, 200, res);
         }
 
@@ -160,6 +175,29 @@ export default async function handler(req, res) {
                 patch.email_verified_at = new Date().toISOString();
             }
             const updated = await updateCloudUserById(id, patch);
+            if (updated) {
+                const changedParts = [];
+                if (fullName && fullName !== String(target.full_name || '').trim()) changedParts.push('Full Name');
+                if (payload.email !== undefined && nextEmail !== targetEmail) changedParts.push(`Email (${targetEmail} -> ${nextEmail})`);
+                if (payload.phone !== undefined && phone !== String(target.phone || '').trim()) changedParts.push('Phone');
+                if (password) changedParts.push('Password');
+                if (changedParts.length > 0) {
+                    await recordAdminActivity({
+                        req,
+                        actorId: adminCheck.session?.id,
+                        actorEmail: adminCheck.session?.email,
+                        actorName: adminCheck.user?.full_name || '',
+                        category: 'accounts',
+                        action: 'account_update',
+                        actionLabel: 'Updated Account',
+                        targetType: 'user',
+                        targetId: id,
+                        targetLabel: nextEmail,
+                        summary: `Updated account ${nextEmail} (${changedParts.join(', ')}).`,
+                        details: { fields_changed: changedParts, target_role: expectedRole }
+                    });
+                }
+            }
             return updated
                 ? jsonResponse({ success: true, message: 'User account updated successfully.', user: sanitizeUser(updated) }, 200, res)
                 : jsonResponse({ success: false, error: 'Unable to update the account.' }, 503, res);
@@ -185,6 +223,20 @@ export default async function handler(req, res) {
             }
 
             await deleteCloudUserAndAssociatedData(targetId, targetEmail);
+            await recordAdminActivity({
+                req,
+                actorId: adminCheck.session?.id,
+                actorEmail: adminCheck.session?.email,
+                actorName: adminCheck.user?.full_name || '',
+                category: 'accounts',
+                action: 'account_delete',
+                actionLabel: 'Deleted Account',
+                targetType: 'user',
+                targetId,
+                targetLabel: targetEmail || `#${targetId}`,
+                summary: `Deleted account ${targetEmail || '#' + targetId} and associated inquiry history.`,
+                details: { deleted_email: targetEmail, deleted_user_id: targetId }
+            });
             return jsonResponse({
                 success: true,
                 message: `Account ${targetEmail || '#' + targetId} and associated inquiry history deleted successfully.`
