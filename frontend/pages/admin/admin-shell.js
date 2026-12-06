@@ -892,6 +892,8 @@
             activeSection = "clients";
         } else if (path.includes("users.html")) {
             activeSection = "users";
+        } else if (path.includes("activity.html")) {
+            activeSection = "activity";
         } else if (path.includes("profile.html")) {
             activeSection = "settings";
         }
@@ -908,6 +910,8 @@
             } else if (activeSection === "clients" && (label === "client inquiries" || label === "clients" || label === "inquiries" || href.includes("clients.html"))) {
                 match = true;
             } else if (activeSection === "users" && (label.includes("accounts") || label === "users" || href.includes("users.html"))) {
+                match = true;
+            } else if (activeSection === "activity" && (label.includes("activity") || href.includes("activity.html"))) {
                 match = true;
             } else if (activeSection === "settings" && (label === "settings" || label.includes("profile") || href.includes("profile.html"))) {
                 match = true;
@@ -1748,6 +1752,17 @@
                                 <li>Use the account actions to create or edit a client account and send a password reset when needed.</li>
                                 <li>Deleting a client account also removes its associated account data and inquiry history. Review the account carefully before deleting it.</li>
                                 <li><strong>Single-admin protection:</strong> <code>miriamalobren@gmail.com</code> is the only Realty Administrator. The account is locked against client-role changes and deletion.</li>
+                            </ol>
+                        </div>
+                    </details>
+                    <details class="admin-help-section">
+                        <summary><span>Activity Log &amp; Reports</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></summary>
+                        <div class="admin-help-section-body">
+                            <ol>
+                                <li>Open <a href="activity.html">Activity Log</a> to review a chronological history of actions across properties, inquiries, accounts, profile/security updates, and admin sign-ins.</li>
+                                <li>Use the search input, category tabs, and date range filters to narrow down specific edits or dates.</li>
+                                <li>Select any row or <strong>Details</strong> button to inspect field-by-field before/after changes cleanly.</li>
+                                <li>Choose <strong>Export CSV</strong> to download spreadsheet records or <strong>Print Report</strong> to generate a clean printable summary.</li>
                             </ol>
                         </div>
                     </details>

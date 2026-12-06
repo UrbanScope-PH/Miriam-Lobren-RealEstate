@@ -274,6 +274,29 @@ def init_db():
         cursor.execute("ALTER TABLE notifications ADD COLUMN is_seen INTEGER DEFAULT 0")
         cursor.execute("UPDATE notifications SET is_seen = 1 WHERE is_read = 1")
 
+    # 5. Admin Activity Logs Table (audit trail for Realty Administrator actions)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS admin_activity_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor_id INTEGER,
+            actor_email TEXT NOT NULL DEFAULT '',
+            actor_name TEXT NOT NULL DEFAULT 'Miriam Lobren',
+            category TEXT NOT NULL DEFAULT 'general',
+            action TEXT NOT NULL,
+            action_label TEXT NOT NULL DEFAULT '',
+            target_type TEXT NOT NULL DEFAULT '',
+            target_id TEXT DEFAULT '',
+            target_label TEXT NOT NULL DEFAULT '',
+            summary TEXT NOT NULL DEFAULT '',
+            details_json TEXT NOT NULL DEFAULT '{}',
+            ip_address TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_admin_activity_logs_created_at ON admin_activity_logs(created_at DESC)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_admin_activity_logs_category_created ON admin_activity_logs(category, created_at DESC)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_admin_activity_logs_actor_email ON admin_activity_logs(LOWER(actor_email), created_at DESC)")
+
     conn.commit()
 
     # Seed & Sync Admin Accounts with RBAC from env or one-time generated local bootstrap secrets

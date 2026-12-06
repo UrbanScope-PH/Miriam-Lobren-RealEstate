@@ -14,7 +14,7 @@ proxy.js                      Vercel Routing Middleware guarding admin HTML rout
 vercel.json                   Canonical Vercel proxy matcher, security headers, CSP, redirects & rewrites
 package.json                  ESM config & Vercel middleware dependency (no browser bundler)
 api/                          Vercel Node.js Serverless Functions (11 total — Hobby limit <= 12)
-  session.js                  Login, logout, session hydration, Google OAuth/linking, client/admin profile & password, lead agent
+  session.js                  Login, logout, session hydration, Google OAuth/linking, client/admin profile & password, lead agent, admin activity logs (`?action=activity-logs`)
   properties.js               Property catalog CRUD & accredited 7-property sync
   inquiries.js                Inquiry CRUD, ownership checks, admin status workflow, stats & notifications
   superadmin/users.js         Admin Accounts & Roles management API (miriamalobren@gmail.com exclusive)
@@ -23,6 +23,7 @@ api/                          Vercel Node.js Serverless Functions (11 total — 
   auth/register/{start,check,verify}.js    Email OTP registration flow
   auth/password/reset/{request,confirm}.js Email OTP password recovery flow
 lib/                          Shared server-side Node helpers
+  admin-activity.js           Best-effort audit logging & querying for Supabase `admin_activity_logs`
   admin-session.js            Signed HttpOnly session cookies, single-admin checks & token helpers
   email-auth.js               Resend transactional emails, 3-tier OTP storage & HMAC verification
   server-security.js          Rate limiting, CSRF/origin validation, quote-safe env parsing & user sanitization
@@ -34,7 +35,8 @@ backend/                      Local Python 3 + FastAPI + Uvicorn backend
   auth.py                     PBKDF2-HMAC-SHA256 hashing, JWTs, Google token verification & `require_admin` / `require_main_admin`
   auth_otp.py                 Local Resend OTP & approval email handlers
   security.py                 Local rate limiting, validation & user sanitization
-  routers/                    Modular routers: system.py, auth.py, properties.py, inquiries.py, superadmin.py, web.py
+  routers/                    Modular routers: system.py, auth.py, properties.py, inquiries.py, superadmin.py, activity.py, web.py
+  activity_log.py             SQLite audit recording helper (`record_admin_activity`) & query service
 frontend/                     Static browser frontend (no framework, no bundler; served at `/`)
   index.{html,css,js}         Homepage, hero search bar, featured catalog, About Me, FAQs, consultation modal
   robots.txt, sitemap.xml     SEO crawler rules & sitemap
@@ -44,7 +46,7 @@ frontend/                     Static browser frontend (no framework, no bundler;
     account/                  Client Profile & Security (`profile.*`, `<html data-require-auth>`)
     auth/                     Unified `login.*`, `register.*`, `forgot-password.*`, shared `auth.{css,js}`
     legal/                    Terms of Service (`terms.html`, RESA RA 9646) & Privacy Policy (`privacy.html`, DPA RA 10173)
-    admin/                    Admin portal (`dashboard`, `propertylist`, `add-property`, `edit-property`, `clients`, `users`, `profile`, `admin-shell`, `login` redirect stub)
+    admin/                    Admin portal (`dashboard`, `propertylist`, `add-property`, `edit-property`, `clients`, `users`, `activity`, `profile`, `admin-shell`, `login` redirect stub)
   shared/
     css/                      `tokens.css`, `common.css`, `session.css`, `splash.css`, `skeleton.css`, `mobile-shell.css`
     js/                       `supabase.js` (active REST gateway), `session.js`, `splash.js`, `skeleton.js`, `api.js` (mirror)
@@ -73,7 +75,7 @@ docs/                         Organized documentation (this folder)
 - Pages load **`frontend/shared/js/supabase.js`** — despite the filename, it is a unified REST gateway that talks to local FastAPI (`:8000/api`) or hosted Vercel Serverless Functions (`/api/*`), with public-catalog-only `SELECT` fallback to Supabase PostgREST.
 - `frontend/shared/js/api.js` is a near-duplicate kept in sync. **Whenever you modify gateway functions in `supabase.js`, apply the matching change to `api.js`** (do not delete or rename `supabase.js` without explicit user approval).
 - Gateway functions return `null` on failure so pages gracefully fall back to static/cached data — preserve that contract.
-- Built-in `READ_CACHE` handles in-flight request deduplication and short TTL caching (`properties`, `currentUser`, `adminNotifications`, `clientNotifications`), with cross-tab sync via `BroadcastChannel` and `storage` events.
+- Built-in `READ_CACHE` handles in-flight request deduplication and short TTL caching (`properties`, `currentUser`, `adminNotifications`, `clientNotifications`, `adminActivityLogs`), with cross-tab sync via `BroadcastChannel` and `storage` events.
 
 ---
 
@@ -124,4 +126,4 @@ The canonical catalog contains 7 accredited properties synchronized across SQLit
 - **Dual-Mode Flow:** Homepage consultation CTAs open `#consultationIntentModal` offering *General Consultation / Question* (`?type=general`) or *Specific Property Inquiry* (`?type=property`).
 - **Status Workflow & Attribution:** Inquiry statuses include `Under Review`, `Pending`, `Approved`, `Scheduled`, `Contacted`, `Completed`, and `Cancelled`. `inquiries.cancelled_by` (`'client'` | `'admin'` | `NULL`) drives `Cancelled by Client` vs `Cancelled by Admin` labels across Admin Dashboard, Client Inquiries, and Client Inquiry History. Archiving a listing cancels each related inquiry except `Completed`, `Closed`, or already `Cancelled` rows; hosted matching uses `property_id` or normalized property-title text, while SQLite matches the title and `Specific Property Inquiry: <title>` form.
 - **Notifications:** Inquiry approvals trigger non-blocking Resend email notifications. Archiving a listing creates a client cancellation notification for each newly cancelled inquiry and marks its unread admin notifications read/seen. Both flows sync near-real-time UI updates via `BroadcastChannel('urbanscope_notifications')`, short `READ_CACHE` TTLs, and scoped read-marking.
-- **Admin Dashboard Structure:** 5 KPI cards → `Inquiry Status` animated donut chart & `Recent Notifications` → `Property Viewing Calendar` (clickable agenda cards opening `#inquiryModal`) → `Recent Inquiries` (4-item preview + `View All Inquiries →` link to `clients.html`). Property table management lives on `/pages/admin/propertylist.html`.
+- **Admin Dashboard Structure:** 5 KPI cards → `Inquiry Status` animated donut chart & `Recent Notifications` → `Property Viewing Calendar` (clickable agenda cards opening `#inquiryModal`) → `Recent Inquiries` (4-item preview + `View All Inquiries →` link to `clients.html`) → `Recent Activity` (5-item audit preview + `View Activity Log →` link to `activity.html`). Property table management lives on `/pages/admin/propertylist.html`, and full filterable/exportable audit history lives on `/pages/admin/activity.html`.

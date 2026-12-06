@@ -6,6 +6,7 @@ import {
     parseJsonBody,
     updateCloudUser
 } from '../../../lib/email-auth.js';
+import { recordAdminActivity } from '../../../lib/admin-activity.js';
 import {
     createAdminSessionToken
 } from '../../../lib/admin-session.js';
@@ -86,6 +87,21 @@ export default async function handler(req, res) {
             userToken: refreshedUserToken,
             adminToken: refreshedAdminToken,
             csrfToken
+        });
+
+        await recordAdminActivity({
+            req,
+            actorId: user.id || session.id,
+            actorEmail: cleanEmail,
+            actorName: user.full_name || '',
+            category: 'profile',
+            action: 'password_change',
+            actionLabel: 'Changed Password',
+            targetType: 'profile',
+            targetId: user.id || session.id,
+            targetLabel: cleanEmail,
+            summary: 'Updated administrator account password.',
+            details: { source: 'admin_password_change' }
         });
 
         return jsonWithCookies(

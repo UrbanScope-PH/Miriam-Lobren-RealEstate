@@ -158,6 +158,15 @@
                 <span>Accounts &amp; Roles</span>
             </a>
 
+            <a href="activity.html" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M12 7v5l4 2"></path>
+                </svg>
+                <span>Activity Log</span>
+            </a>
+
             <a href="profile.html" class="nav-item">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="8" r="4"></circle>
@@ -498,6 +507,54 @@
                         <tr class="sk-table-row" aria-hidden="true"><td><span class="sk sk-line sk-sm" style="width:82px"></span></td><td><span class="sk sk-line sk-md" style="width:64%"></span></td><td><span class="sk sk-line sk-sm" style="width:78%"></span></td><td><span class="sk sk-line sk-sm" style="width:104px"></span></td><td><span class="sk sk-pill" style="width:86px;height:25px"></span></td><td><span class="sk sk-btn" style="width:74px;height:32px"></span></td></tr>
                         <tr class="sk-table-row" aria-hidden="true"><td><span class="sk sk-line sk-sm" style="width:82px"></span></td><td><span class="sk sk-line sk-md" style="width:78%"></span></td><td><span class="sk sk-line sk-sm" style="width:82%"></span></td><td><span class="sk sk-line sk-sm" style="width:114px"></span></td><td><span class="sk sk-pill" style="width:90px;height:25px"></span></td><td><span class="sk sk-btn" style="width:74px;height:32px"></span></td></tr>
                         <tr class="sk-table-row" aria-hidden="true"><td><span class="sk sk-line sk-sm" style="width:82px"></span></td><td><span class="sk sk-line sk-md" style="width:68%"></span></td><td><span class="sk sk-line sk-sm" style="width:74%"></span></td><td><span class="sk sk-line sk-sm" style="width:108px"></span></td><td><span class="sk sk-pill" style="width:84px;height:25px"></span></td><td><span class="sk sk-btn" style="width:74px;height:32px"></span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- RECENT ACTIVITY LOG (LIMITED PREVIEW) -->
+        <section class="panel table-panel" id="recentActivity">
+            <div class="panel-heading">
+                <div class="panel-heading-title-row">
+                    <h2>Recent Activity</h2>
+                    <span class="dash-count-badge" id="dashActivityCountBadge">Latest 5</span>
+                </div>
+                <a href="activity.html" class="view-all-pill-btn">
+                    View Activity Log &rarr;
+                </a>
+            </div>
+
+            <div class="mobile-cards-list" id="recentActivityMobileList" aria-label="Recent admin activity mobile list">
+                <div class="sk-mobile-card" aria-hidden="true">
+                    <div class="sk-mobile-card-head">
+                        <div class="sk-cell-stack"><span class="sk sk-line sk-md" style="width:68%"></span><span class="sk sk-line sk-xs" style="width:46%"></span></div>
+                        <span class="sk sk-pill" style="width:82px;height:24px"></span>
+                    </div>
+                    <span class="sk sk-line sk-sm" style="width:86%"></span>
+                </div>
+                <div class="sk-mobile-card" aria-hidden="true">
+                    <div class="sk-mobile-card-head">
+                        <div class="sk-cell-stack"><span class="sk sk-line sk-md" style="width:62%"></span><span class="sk sk-line sk-xs" style="width:42%"></span></div>
+                        <span class="sk sk-pill" style="width:76px;height:24px"></span>
+                    </div>
+                    <span class="sk sk-line sk-sm" style="width:78%"></span>
+                </div>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>DATE &amp; TIME</th>
+                            <th>CATEGORY</th>
+                            <th>ACTION</th>
+                            <th>TARGET</th>
+                            <th>WHAT HAPPENED</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentActivityRows">
+                        <tr class="sk-table-row" aria-hidden="true"><td><span class="sk sk-line sk-sm" style="width:112px"></span></td><td><span class="sk sk-pill" style="width:84px;height:25px"></span></td><td><span class="sk sk-line sk-sm" style="width:106px"></span></td><td><span class="sk sk-line sk-sm" style="width:120px"></span></td><td><span class="sk sk-line sk-md" style="width:88%"></span></td></tr>
+                        <tr class="sk-table-row" aria-hidden="true"><td><span class="sk sk-line sk-sm" style="width:108px"></span></td><td><span class="sk sk-pill" style="width:80px;height:25px"></span></td><td><span class="sk sk-line sk-sm" style="width:100px"></span></td><td><span class="sk sk-line sk-sm" style="width:112px"></span></td><td><span class="sk sk-line sk-md" style="width:80%"></span></td></tr>
+                        <tr class="sk-table-row" aria-hidden="true"><td><span class="sk sk-line sk-sm" style="width:114px"></span></td><td><span class="sk sk-pill" style="width:86px;height:25px"></span></td><td><span class="sk sk-line sk-sm" style="width:104px"></span></td><td><span class="sk sk-line sk-sm" style="width:124px"></span></td><td><span class="sk sk-line sk-md" style="width:84%"></span></td></tr>
                     </tbody>
                 </table>
             </div>

@@ -235,11 +235,15 @@
         myInquiries: new Map(),
         adminNotifications: { promise: null, data: null, ts: 0 },
         clientNotifications: new Map(),
+        adminActivityLogs: new Map(),
         currentUser: { promise: null, data: null, ts: 0, hasValue: false },
         superadminUsers: { promise: null, data: null, ts: 0 }
     };
 
     function invalidateReadCache(scope = 'all') {
+        if (scope === 'all' || scope === 'properties' || scope === 'inquiries' || scope === 'users' || scope === 'profile' || scope === 'activity') {
+            READ_CACHE.adminActivityLogs.clear();
+        }
         if (scope === 'all' || scope === 'properties') {
             READ_CACHE.properties.clear();
         }
@@ -1786,6 +1790,91 @@
         });
 
         READ_CACHE.adminNotifications.promise = runner;
+        return runner;
+    }
+
+    async function apiGetAdminActivityLogs(options = {}) {
+        const opts = (options && typeof options === 'object') ? options : {};
+        const forceRefresh = Boolean(opts.forceRefresh);
+        const category = String(opts.category || '').trim().toLowerCase();
+        const search = String(opts.search || '').trim();
+        const dateFrom = String(opts.dateFrom || opts.date_from || '').trim();
+        const dateTo = String(opts.dateTo || opts.date_to || '').trim();
+        const limit = Math.max(1, Math.min(Number(opts.limit) || 250, 1000));
+        const offset = Math.max(0, Number(opts.offset) || 0);
+
+        const localTodayStart = new Date();
+        localTodayStart.setHours(0, 0, 0, 0);
+        const todayStartIso = localTodayStart.toISOString();
+
+        let fromBound = dateFrom;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) {
+            const [y, m, d] = dateFrom.split('-').map(Number);
+            fromBound = new Date(y, m - 1, d, 0, 0, 0, 0).toISOString();
+        }
+        let toBound = dateTo;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
+            const [y, m, d] = dateTo.split('-').map(Number);
+            toBound = new Date(y, m - 1, d, 23, 59, 59, 999).toISOString();
+        }
+
+        const cacheKey = `${category}|${search}|${fromBound}|${toBound}|${limit}|${offset}`;
+        const cached = READ_CACHE.adminActivityLogs.get(cacheKey);
+        const now = Date.now();
+        if (!forceRefresh && cached && cached.data && (now - cached.ts) < 2000) {
+            return cached.data;
+        }
+        if (!forceRefresh && cached && cached.promise) {
+            return cached.promise;
+        }
+
+        const params = new URLSearchParams();
+        if (category && category !== 'all') params.set('category', category);
+        if (search) params.set('search', search);
+        if (fromBound) params.set('date_from', fromBound);
+        if (toBound) params.set('date_to', toBound);
+        params.set('today_start', todayStartIso);
+        params.set('limit', String(limit));
+        if (offset > 0) params.set('offset', String(offset));
+
+        const runner = (async () => {
+            try {
+                const qs = params.toString();
+                const res = isLocalBackendReachableHost()
+                    ? await localApiFetch(`/admin/activity-logs${qs ? `?${qs}` : ''}`, { method: 'GET' })
+                    : await hostedApiFetch(`/api/session?action=activity-logs${qs ? `&${qs}` : ''}`, { method: 'GET' });
+                if (!res || !res.ok) return null;
+                const body = await res.json().catch(() => null);
+                if (!body || typeof body !== 'object') return null;
+                const logs = Array.isArray(body.logs)
+                    ? body.logs
+                    : (Array.isArray(body.data) ? body.data : []);
+                const normalized = {
+                    logs,
+                    total: Number.isFinite(Number(body.total)) ? Number(body.total) : logs.length,
+                    all_total: Number.isFinite(Number(body.all_total)) ? Number(body.all_total) : logs.length,
+                    stats: (body.stats && typeof body.stats === 'object') ? body.stats : {
+                        total: logs.length,
+                        filtered: logs.length,
+                        today: 0,
+                        week: 0,
+                        by_category: {}
+                    },
+                    migration_pending: Boolean(body.migration_pending)
+                };
+                READ_CACHE.adminActivityLogs.set(cacheKey, { promise: null, data: normalized, ts: Date.now() });
+                return normalized;
+            } catch (_) {
+                return null;
+            }
+        })().finally(() => {
+            const entry = READ_CACHE.adminActivityLogs.get(cacheKey);
+            if (entry && entry.promise === runner) {
+                entry.promise = null;
+            }
+        });
+
+        READ_CACHE.adminActivityLogs.set(cacheKey, { promise: runner, data: cached?.data || null, ts: cached?.ts || 0 });
         return runner;
     }
 
@@ -4355,12 +4444,12 @@
     async function apiSignOut() {
         if (isLocalBackendReachableHost()) {
             try {
-                await localApiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
+                await localApiFetch('/auth/logout', { method: 'POST', keepalive: true }).catch(() => {});
             } catch (e) {}
         } else {
             await Promise.all([
-                hostedApiFetch('/api/session', { method: 'POST', body: JSON.stringify({ action: 'logout' }) }).catch(() => {}),
-                hostedApiFetch('/api/auth/edge-session', { method: 'DELETE' }).catch(() => {})
+                hostedApiFetch('/api/session', { method: 'POST', keepalive: true, body: JSON.stringify({ action: 'logout' }) }).catch(() => {}),
+                hostedApiFetch('/api/auth/edge-session', { method: 'DELETE', keepalive: true }).catch(() => {})
             ]);
         }
         clearClientAuthStorage();
@@ -4571,6 +4660,7 @@
     window.apiDeleteMyInquiry = apiDeleteMyInquiry;
     window.apiCancelMyInquiry = apiCancelMyInquiry;
     window.apiGetAdminNotifications = apiGetAdminNotifications;
+    window.apiGetAdminActivityLogs = apiGetAdminActivityLogs;
     window.apiGetClientNotifications = apiGetClientNotifications;
     window.apiMarkNotificationsRead = apiMarkNotificationsRead;
     window.apiMarkNotificationsSeen = apiMarkNotificationsSeen;

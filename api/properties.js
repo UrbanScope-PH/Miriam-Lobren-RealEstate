@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { buildPropertyChanges, recordAdminActivity } from '../lib/admin-activity.js';
 import { parseJsonBody } from '../lib/email-auth.js';
 import {
     SUPABASE_URL,
@@ -246,7 +247,7 @@ async function insertNotificationSafe(payload) {
 }
 
 async function fetchPropertyForArchive(id) {
-    const response = await fetch(restUrl('properties', { id: `eq.${id}`, select: 'id,title', limit: '1' }), {
+    const response = await fetch(restUrl('properties', { id: `eq.${id}`, select: '*', limit: '1' }), {
         headers: serviceHeaders({}, true)
     }).catch(() => null);
     if (!response || !response.ok) return { ok: false, property: null };
@@ -578,6 +579,30 @@ export default async function handler(req, res) {
             }).catch(() => {});
             createdProp.gallery_images = limitedImages;
         }
+        const priceNum = Number(createdProp?.price || 0);
+        const priceStr = Number.isFinite(priceNum)
+            ? `₱${priceNum.toLocaleString('en-US', { maximumFractionDigits: Number.isInteger(priceNum) ? 0 : 2 })}`
+            : '';
+        await recordAdminActivity({
+            req,
+            actorId: adminCheck.session?.id,
+            actorEmail: adminCheck.session?.email,
+            actorName: adminCheck.user?.full_name || '',
+            category: 'properties',
+            action: 'property_create',
+            actionLabel: 'Created Property',
+            targetType: 'property',
+            targetId: createdProp?.id ?? '',
+            targetLabel: createdProp?.title || fields.title,
+            summary: `Listed new ${createdProp?.property_type || fields.property_type || 'Property'} "${createdProp?.title || fields.title}" in ${createdProp?.location || fields.location || ''} (${priceStr}, Status: ${createdProp?.status || fields.status || 'Available'}).`,
+            details: {
+                property_type: createdProp?.property_type || fields.property_type,
+                location: createdProp?.location || fields.location,
+                price: priceNum,
+                status: createdProp?.status || fields.status,
+                gallery_count: imagesToStore.length
+            }
+        });
         return jsonWithCookies({ success: true, data: createdProp }, 200, res);
     }
 
@@ -595,12 +620,13 @@ export default async function handler(req, res) {
 
         let propertyBeingArchived = null;
         const isArchiving = String(fields.status || '').trim().toLowerCase() === 'archived';
+        const beforeLookup = await fetchPropertyForArchive(id);
         if (isArchiving) {
-            const lookup = await fetchPropertyForArchive(id);
-            if (!lookup.ok) return jsonWithCookies({ success: false, error: 'Unable to load property listing before archiving.' }, 502, res);
-            if (!lookup.property) return jsonWithCookies({ success: false, error: 'Property listing not found.' }, 404, res);
-            propertyBeingArchived = lookup.property;
+            if (!beforeLookup.ok) return jsonWithCookies({ success: false, error: 'Unable to load property listing before archiving.' }, 502, res);
+            if (!beforeLookup.property) return jsonWithCookies({ success: false, error: 'Property listing not found.' }, 404, res);
+            propertyBeingArchived = beforeLookup.property;
         }
+        const beforeProp = beforeLookup.ok ? beforeLookup.property : null;
 
         let updatedProp = null;
         if (Object.keys(fields).length > 0) {
@@ -672,6 +698,59 @@ export default async function handler(req, res) {
             cancelledInquiriesCount = cancellation.count;
         }
 
+        const changes = beforeProp ? buildPropertyChanges(beforeProp, updatedProp) : [];
+        const prevStatus = String(beforeProp?.status || '').trim();
+        const nextStatus = String(updatedProp?.status || '').trim();
+        const propTitle = updatedProp?.title || beforeProp?.title || `Property #${id}`;
+        let actCode = 'property_update';
+        let actLabel = 'Updated Property';
+        let actSummary = `Updated listing details on "${propTitle}".`;
+
+        if (isArchiving && prevStatus.toLowerCase() !== 'archived') {
+            actCode = 'property_archive';
+            actLabel = 'Archived Property';
+            actSummary = `Archived property "${propTitle}"${cancelledInquiriesCount ? ` (auto-cancelled ${cancelledInquiriesCount} active inquiry/ies)` : ''}.`;
+        } else if (prevStatus.toLowerCase() === 'archived' && nextStatus.toLowerCase() !== 'archived') {
+            actCode = 'property_restore';
+            actLabel = 'Restored Property';
+            actSummary = `Restored archived property "${propTitle}" to ${nextStatus || 'Available'}.`;
+        } else if (changes.length === 1 && changes[0].field === 'status') {
+            actCode = 'property_status_update';
+            actLabel = 'Updated Property Status';
+            actSummary = `Changed status of "${propTitle}" from ${changes[0].from} to ${changes[0].to}.`;
+        } else {
+            if (changes.length >= 1 && changes.length <= 2 && !hasGalleryInput) {
+                const desc = changes.map((c) => `${c.label} (${c.from} -> ${c.to})`).join(', ');
+                actSummary = `Updated ${desc} on "${propTitle}".`;
+            } else {
+                const changedLabels = changes.slice(0, 4).map((c) => c.label);
+                if (hasGalleryInput && !changedLabels.includes('Cover Image')) changedLabels.push('Gallery Photos');
+                if (changes.length > 4) changedLabels.push(`+${changes.length - 4} more`);
+                if (changedLabels.length > 0) {
+                    actSummary = `Updated ${changedLabels.join(', ')} on "${propTitle}".`;
+                }
+            }
+        }
+
+        await recordAdminActivity({
+            req,
+            actorId: adminCheck.session?.id,
+            actorEmail: adminCheck.session?.email,
+            actorName: adminCheck.user?.full_name || '',
+            category: 'properties',
+            action: actCode,
+            actionLabel: actLabel,
+            targetType: 'property',
+            targetId: id,
+            targetLabel: propTitle,
+            summary: actSummary,
+            details: {
+                changes,
+                gallery_updated: Boolean(hasGalleryInput),
+                cancelled_inquiries_count: cancelledInquiriesCount
+            }
+        });
+
         return jsonWithCookies({
             success: true,
             data: updatedProp,
@@ -682,12 +761,13 @@ export default async function handler(req, res) {
     if (action === 'archive' || action === 'delete' || action === 'restore' || action === 'unarchive') {
         const nextStatus = (action === 'restore' || action === 'unarchive') ? 'Available' : 'Archived';
         let propertyBeingArchived = null;
+        const lookup = await fetchPropertyForArchive(id);
         if (nextStatus === 'Archived') {
-            const lookup = await fetchPropertyForArchive(id);
             if (!lookup.ok) return jsonWithCookies({ success: false, error: 'Unable to load property listing before archiving.' }, 502, res);
             if (!lookup.property) return jsonWithCookies({ success: false, error: 'Property listing not found.' }, 404, res);
             propertyBeingArchived = lookup.property;
         }
+        const beforeProp = lookup.ok ? lookup.property : null;
         const r = await fetch(restUrl('properties', { id: `eq.${id}` }), {
             method: 'PATCH',
             headers: serviceHeaders({ Prefer: 'return=representation' }, true),
@@ -715,11 +795,31 @@ export default async function handler(req, res) {
             }
             cancelledInquiriesCount = cancellation.count;
         }
+        const updatedPropRow = Array.isArray(updated) ? updated[0] : updated;
+        const propTitle = updatedPropRow?.title || beforeProp?.title || `Property #${id}`;
+        await recordAdminActivity({
+            req,
+            actorId: adminCheck.session?.id,
+            actorEmail: adminCheck.session?.email,
+            actorName: adminCheck.user?.full_name || '',
+            category: 'properties',
+            action: nextStatus === 'Archived' ? 'property_archive' : 'property_restore',
+            actionLabel: nextStatus === 'Archived' ? 'Archived Property' : 'Restored Property',
+            targetType: 'property',
+            targetId: id,
+            targetLabel: propTitle,
+            summary: nextStatus === 'Archived'
+                ? `Archived property "${propTitle}"${cancelledInquiriesCount ? ` (auto-cancelled ${cancelledInquiriesCount} active inquiry/ies)` : ''}.`
+                : `Restored archived property "${propTitle}" to Available status.`,
+            details: nextStatus === 'Archived'
+                ? { cancelled_inquiries_count: cancelledInquiriesCount }
+                : { status: 'Available' }
+        });
         return jsonWithCookies({
             success: true,
             archived: nextStatus === 'Archived',
             message: nextStatus === 'Archived' ? `Property #${id} archived.` : `Property #${id} restored.`,
-            data: Array.isArray(updated) ? updated[0] : updated,
+            data: updatedPropRow,
             cancelled_inquiries_count: cancelledInquiriesCount
         }, 200, res);
     }

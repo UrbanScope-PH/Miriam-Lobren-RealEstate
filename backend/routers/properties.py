@@ -5,8 +5,9 @@ UrbanScope - Property Catalog & Admin Listing CRUD Router
 import re
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from backend.activity_log import build_property_changes, extract_client_ip, record_admin_activity
 from backend.auth import require_admin
 from backend.database import get_db_connection, row_to_dict
 from backend.models import PropertyCreate, PropertyResponse, PropertyUpdate
@@ -203,7 +204,7 @@ def get_property(property_id: int):
 
 
 @router.post("/api/properties", response_model=PropertyResponse, tags=["Properties"])
-def create_property(payload: PropertyCreate, admin_user: dict = Depends(require_admin)):
+def create_property(payload: PropertyCreate, request: Request, admin_user: dict = Depends(require_admin)):
     """Creates a new property listing (strictly admin only)."""
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -257,6 +258,29 @@ def create_property(payload: PropertyCreate, admin_user: dict = Depends(require_
     new_prop = _attach_property_gallery(cursor, row_to_dict(cursor.fetchone()))
     conn.close()
 
+    price_val = float(new_prop.get("price") or 0)
+    price_str = f"₱{price_val:,.0f}" if price_val.is_integer() else f"₱{price_val:,.2f}"
+    record_admin_activity(
+        actor_id=admin_user.get("id"),
+        actor_email=admin_user.get("email", ""),
+        actor_name=admin_user.get("full_name", ""),
+        category="properties",
+        action="property_create",
+        action_label="Created Property",
+        target_type="property",
+        target_id=new_id,
+        target_label=new_prop.get("title", ""),
+        summary=f"Listed new {new_prop.get('property_type', 'Property')} \"{new_prop.get('title', '')}\" in {new_prop.get('location', '')} ({price_str}, Status: {new_prop.get('status', 'Available')}).",
+        details={
+            "property_type": new_prop.get("property_type"),
+            "location": new_prop.get("location"),
+            "price": price_val,
+            "status": new_prop.get("status"),
+            "gallery_count": len(gallery_urls),
+        },
+        ip_address=extract_client_ip(request),
+    )
+
     return new_prop
 
 
@@ -285,7 +309,7 @@ _ALLOWED_PROPERTY_COLUMNS = {
 
 
 @router.put("/api/properties/{property_id}", tags=["Properties"])
-def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict = Depends(require_admin)):
+def update_property(property_id: int, payload: PropertyUpdate, request: Request, admin_user: dict = Depends(require_admin)):
     """Updates an existing property listing (strictly admin only)."""
     data = payload.model_dump(exclude_unset=True)
     is_archiving = str(data.get("status") or "").strip().lower() == "archived"
@@ -299,6 +323,8 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
     if not existing:
         conn.close()
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found")
+
+    before_prop = row_to_dict(existing)
 
     updates = []
     params = []
@@ -345,6 +371,60 @@ def update_property(property_id: int, payload: PropertyUpdate, admin_user: dict 
         updated["gallery_images"] = []
     conn.close()
 
+    if updates or has_gallery:
+        changes = build_property_changes(before_prop, updated)
+        prev_status = str(before_prop.get("status") or "").strip()
+        next_status = str(updated.get("status") or "").strip()
+        prop_title = updated.get("title") or before_prop.get("title") or f"Property #{property_id}"
+
+        if is_archiving and prev_status.lower() != "archived":
+            act_code = "property_archive"
+            act_label = "Archived Property"
+            summary = f"Archived property \"{prop_title}\""
+            if cancelled_inquiries_count:
+                summary += f" (auto-cancelled {cancelled_inquiries_count} active inquiry/ies)"
+            summary += "."
+        elif prev_status.lower() == "archived" and next_status.lower() != "archived":
+            act_code = "property_restore"
+            act_label = "Restored Property"
+            summary = f"Restored archived property \"{prop_title}\" to {next_status or 'Available'}."
+        elif len(changes) == 1 and changes[0]["field"] == "status":
+            act_code = "property_status_update"
+            act_label = "Updated Property Status"
+            summary = f"Changed status of \"{prop_title}\" from {changes[0]['from']} to {changes[0]['to']}."
+        else:
+            act_code = "property_update"
+            act_label = "Updated Property"
+            if 1 <= len(changes) <= 2 and not has_gallery:
+                changed_desc = ", ".join(f"{c['label']} ({c['from']} -> {c['to']})" for c in changes)
+            else:
+                changed_labels = [c["label"] for c in changes[:4]]
+                if has_gallery and "Cover Image" not in changed_labels:
+                    changed_labels.append("Gallery Photos")
+                if len(changes) > 4:
+                    changed_labels.append(f"+{len(changes) - 4} more")
+                changed_desc = ", ".join(changed_labels) if changed_labels else "listing details"
+            summary = f"Updated {changed_desc} on \"{prop_title}\"."
+
+        record_admin_activity(
+            actor_id=admin_user.get("id"),
+            actor_email=admin_user.get("email", ""),
+            actor_name=admin_user.get("full_name", ""),
+            category="properties",
+            action=act_code,
+            action_label=act_label,
+            target_type="property",
+            target_id=property_id,
+            target_label=prop_title,
+            summary=summary,
+            details={
+                "changes": changes,
+                "gallery_updated": bool(has_gallery),
+                "cancelled_inquiries_count": cancelled_inquiries_count,
+            },
+            ip_address=extract_client_ip(request),
+        )
+
     if is_archiving:
         return {
             "success": True,
@@ -382,9 +462,28 @@ def _archive_or_restore_property(property_id: int, next_status: str):
 
 
 @router.post("/api/properties/{property_id}/archive", tags=["Properties"])
-def archive_property(property_id: int, admin_user: dict = Depends(require_admin)):
+def archive_property(property_id: int, request: Request, admin_user: dict = Depends(require_admin)):
     """Archives a property listing (hides it from the homepage without deleting it)."""
     updated, cancelled_inquiries_count = _archive_or_restore_property(property_id, "Archived")
+    prop_title = updated.get("title") or f"Property #{property_id}"
+    summary = f"Archived property \"{prop_title}\""
+    if cancelled_inquiries_count:
+        summary += f" (auto-cancelled {cancelled_inquiries_count} active inquiry/ies)"
+    summary += "."
+    record_admin_activity(
+        actor_id=admin_user.get("id"),
+        actor_email=admin_user.get("email", ""),
+        actor_name=admin_user.get("full_name", ""),
+        category="properties",
+        action="property_archive",
+        action_label="Archived Property",
+        target_type="property",
+        target_id=property_id,
+        target_label=prop_title,
+        summary=summary,
+        details={"cancelled_inquiries_count": cancelled_inquiries_count},
+        ip_address=extract_client_ip(request),
+    )
     return {
         "success": True,
         "archived": True,
@@ -395,16 +494,50 @@ def archive_property(property_id: int, admin_user: dict = Depends(require_admin)
 
 
 @router.post("/api/properties/{property_id}/restore", tags=["Properties"])
-def restore_property(property_id: int, admin_user: dict = Depends(require_admin)):
+def restore_property(property_id: int, request: Request, admin_user: dict = Depends(require_admin)):
     """Restores an archived property listing back to Available status."""
     updated, _cancelled_inquiries_count = _archive_or_restore_property(property_id, "Available")
+    prop_title = updated.get("title") or f"Property #{property_id}"
+    record_admin_activity(
+        actor_id=admin_user.get("id"),
+        actor_email=admin_user.get("email", ""),
+        actor_name=admin_user.get("full_name", ""),
+        category="properties",
+        action="property_restore",
+        action_label="Restored Property",
+        target_type="property",
+        target_id=property_id,
+        target_label=prop_title,
+        summary=f"Restored archived property \"{prop_title}\" to Available status.",
+        details={"status": "Available"},
+        ip_address=extract_client_ip(request),
+    )
     return {"success": True, "archived": False, "message": f"Property #{property_id} restored", "data": updated}
 
 
 @router.delete("/api/properties/{property_id}", tags=["Properties"])
-def delete_property(property_id: int, admin_user: dict = Depends(require_admin)):
+def delete_property(property_id: int, request: Request, admin_user: dict = Depends(require_admin)):
     """Archives a property listing by ID (non-destructive; no hard deletion)."""
     updated, cancelled_inquiries_count = _archive_or_restore_property(property_id, "Archived")
+    prop_title = updated.get("title") or f"Property #{property_id}"
+    summary = f"Archived property \"{prop_title}\""
+    if cancelled_inquiries_count:
+        summary += f" (auto-cancelled {cancelled_inquiries_count} active inquiry/ies)"
+    summary += "."
+    record_admin_activity(
+        actor_id=admin_user.get("id"),
+        actor_email=admin_user.get("email", ""),
+        actor_name=admin_user.get("full_name", ""),
+        category="properties",
+        action="property_archive",
+        action_label="Archived Property",
+        target_type="property",
+        target_id=property_id,
+        target_label=prop_title,
+        summary=summary,
+        details={"cancelled_inquiries_count": cancelled_inquiries_count},
+        ip_address=extract_client_ip(request),
+    )
     return {
         "success": True,
         "archived": True,
