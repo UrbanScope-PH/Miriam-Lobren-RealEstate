@@ -44,6 +44,7 @@ import {
     serviceHeaders,
     verifyBotDefense,
     verifyCsrfIfAuthenticated,
+    verifyLiveAdminSession,
     verifyPBKDF2Password
 } from '../lib/server-security.js';
 
@@ -311,13 +312,40 @@ async function handleSessionRequest(req, res) {
         }
 
         if (queryAction === 'activity-logs') {
+            let authorizedAdmin = false;
+            let clearCookies = [];
             const verified = await verifyLiveAdminSession(req);
-            if (!verified.ok || !verified.session) {
+            if (verified.ok && verified.session) {
+                authorizedAdmin = true;
+            } else if (verified.status === 503) {
                 return jsonWithCookies(
-                    { success: false, error: verified.error || 'Administrator authentication required.' },
-                    verified.status === 503 ? 503 : 401,
+                    { success: false, error: verified.error || 'Temporarily unable to verify session.' },
+                    503,
+                    res
+                );
+            } else {
+                if (verified.clearCookies?.length) clearCookies = verified.clearCookies;
+                const fallbackSession = readUserSession(req);
+                if (fallbackSession && fallbackSession.email && getServiceRoleKey()) {
+                    const lookup = await fetchUserByEmailResult(fallbackSession.email, fallbackSession.id);
+                    if (lookup.dbError) {
+                        return jsonWithCookies({ success: false, error: 'Temporarily unable to verify session.' }, 503, res);
+                    }
+                    if (lookup.row) {
+                        const liveEmail = normalizeEmail(lookup.row.email || fallbackSession.email);
+                        const liveRole = normalizeAccountRole(lookup.row.role, liveEmail);
+                        if (isAuthorizedAdminRole(liveEmail, liveRole)) {
+                            authorizedAdmin = true;
+                        }
+                    }
+                }
+            }
+            if (!authorizedAdmin) {
+                return jsonWithCookies(
+                    { success: false, error: 'Administrator authentication required.' },
+                    401,
                     res,
-                    verified.clearCookies?.length ? { cookies: verified.clearCookies } : undefined
+                    clearCookies.length ? { cookies: clearCookies } : undefined
                 );
             }
             const result = await fetchAdminActivityLogs({
