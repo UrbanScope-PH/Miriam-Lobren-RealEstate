@@ -9,6 +9,7 @@
     let searchQuery = "";
     let dateFrom = "";
     let dateTo = "";
+    let lastLoadError = "";
     let searchDebounceTimer = null;
 
     let modalPreviousFocus = null;
@@ -146,15 +147,21 @@
         }
 
         if (!currentLogs.length) {
+            const emptyHeading = lastLoadError
+                ? "Unable to load activity log"
+                : "No activity entries found";
+            const emptySub = lastLoadError
+                ? lastLoadError
+                : ((searchQuery || activeCategory !== "all" || dateFrom || dateTo)
+                    ? "Try clearing your search or date range filters."
+                    : "Admin actions across properties, inquiries, accounts, profile, and sign-ins will appear here automatically.");
             if (tbody) {
                 tbody.innerHTML = `
                     <tr class="activity-empty-row">
                         <td colspan="6">
                             <div class="activity-empty">
-                                <strong>No activity entries found</strong>
-                                <span>${(searchQuery || activeCategory !== "all" || dateFrom || dateTo)
-                                    ? "Try clearing your search or date range filters."
-                                    : "Admin actions across properties, inquiries, accounts, profile, and sign-ins will appear here automatically."}</span>
+                                <strong>${esc(emptyHeading)}</strong>
+                                <span>${esc(emptySub)}</span>
                             </div>
                         </td>
                     </tr>
@@ -163,10 +170,8 @@
             if (mobileList) {
                 mobileList.innerHTML = `
                     <div class="activity-empty">
-                        <strong>No activity entries found</strong>
-                        <span>${(searchQuery || activeCategory !== "all" || dateFrom || dateTo)
-                            ? "Try clearing your search or date range filters."
-                            : "Admin actions across properties, inquiries, accounts, profile, and sign-ins will appear here automatically."}</span>
+                        <strong>${esc(emptyHeading)}</strong>
+                        <span>${esc(emptySub)}</span>
                     </div>
                 `;
             }
@@ -252,6 +257,7 @@
         const notice = document.getElementById("activityMigrationNotice");
         if (!result) {
             if (notice) notice.hidden = true;
+            lastLoadError = "Please ensure the backend server is running and you are signed in as administrator, then click Refresh.";
             currentLogs = [];
             totalMatching = 0;
             updateStatsStrip();
@@ -262,6 +268,7 @@
             return;
         }
 
+        lastLoadError = "";
         if (notice) {
             notice.hidden = !result.migration_pending;
         }

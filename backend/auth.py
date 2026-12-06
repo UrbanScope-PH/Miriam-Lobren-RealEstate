@@ -306,6 +306,7 @@ def get_current_user_from_request(
     (Bearer token), the access_token HTTP-only cookie, or directly from a Request object.
     """
     token = None
+    fallback_cookie_token = None
     if isinstance(authorization, Request) or hasattr(authorization, "headers"):
         req = authorization
         auth_hdr = req.headers.get("authorization") or req.headers.get("Authorization")
@@ -313,19 +314,26 @@ def get_current_user_from_request(
             parts = auth_hdr.split()
             if len(parts) == 2 and parts[0].lower() == "bearer":
                 token = parts[1]
-        if not token and hasattr(req, "cookies"):
-            token = req.cookies.get("access_token")
-    elif isinstance(authorization, str) and authorization:
-        parts = authorization.split()
-        if len(parts) == 2 and parts[0].lower() == "bearer":
-            token = parts[1]
-    elif access_token and isinstance(access_token, str):
-        token = access_token.strip()
+        if hasattr(req, "cookies"):
+            fallback_cookie_token = (req.cookies.get("access_token") or "").strip() or None
+            if not token:
+                token = fallback_cookie_token
+    else:
+        if isinstance(authorization, str) and authorization:
+            parts = authorization.split()
+            if len(parts) == 2 and parts[0].lower() == "bearer":
+                token = parts[1]
+        if access_token and isinstance(access_token, str):
+            fallback_cookie_token = access_token.strip() or None
+            if not token:
+                token = fallback_cookie_token
 
     if not token:
         return None
 
     payload = decode_access_token(token)
+    if not payload and fallback_cookie_token and fallback_cookie_token != token:
+        payload = decode_access_token(fallback_cookie_token)
     if not payload:
         return None
 
