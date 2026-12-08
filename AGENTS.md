@@ -12,7 +12,7 @@ Master instructions for all AI coding agents (Antigravity, Claude Code, Codex, C
 Follow these rules on every task:
 
 1. **Be concise, concrete, and evidence-based.**
-   - Lead with a clean summary of what changed, using clickable `file://` links with basenames (e.g., `[profile.css](file:///.../profile.css#L623)`).
+   - Lead with a clean summary of what changed, using clickable `file://` links with basename (e.g., `[profile.css](file:///.../profile.css#L623)`).
    - Report only verification checks you actually ran and their real results. Never claim tests or browser checks passed if you didn't run them.
    - Skip filler, unnecessary recaps, and unsolicited reformatting of untouched code.
 2. **Never auto-commit or mutate git state.**
@@ -47,15 +47,15 @@ Follow these rules on every task:
 
 ## 3. Documentation Map (Read the Right Guide Before Editing)
 
-| Area | Read Before Editing |
-| :--- | :--- |
-| Full docs index & maintenance rules | [`docs/README.md`](docs/README.md) |
-| Folder layout, routes, gateways (`supabase.js`/`api.js`), Single-Admin RBAC, auth & APIs | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Flat color system, banned UI patterns, component rules, Dark Mode & mobile-native contract | [`docs/UI_GUIDELINES.md`](docs/UI_GUIDELINES.md) |
-| SQLite & Supabase Postgres tables, RLS policies, seeds & atomic migration checklist | [`docs/DATABASE.md`](docs/DATABASE.md) |
-| Env vars, Vercel `<= 12` function limit, CSP/headers, Google OAuth, Resend & verification commands | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) |
-| Chronological feature & session history | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) |
-| Historical archive of legacy notes (#1–#212; contains superseded details — reference only) | [`docs/archive/LEGACY_AGENT_NOTES.md`](docs/archive/LEGACY_AGENT_NOTES.md) |
+| Area                                                                                               | Read Before Editing                                                        |
+| :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| Full docs index & maintenance rules                                                                | [`docs/README.md`](docs/README.md)                                         |
+| Folder layout, routes, gateways (`supabase.js`/`api.js`), Single-Admin RBAC, auth & APIs           | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                             |
+| Flat color system, banned UI patterns, component rules, Dark Mode & mobile-native contract         | [`docs/UI_GUIDELINES.md`](docs/UI_GUIDELINES.md)                           |
+| SQLite & Supabase Postgres tables, RLS policies, seeds & atomic migration checklist                | [`docs/DATABASE.md`](docs/DATABASE.md)                                     |
+| Env vars, Vercel `<= 12` function limit, CSP/headers, Google OAuth, Resend & verification commands | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)                                 |
+| Chronological feature & session history                                                            | [`docs/CHANGELOG.md`](docs/CHANGELOG.md)                                   |
+| Historical archive of legacy notes (#1–#212; contains superseded details — reference only)         | [`docs/archive/LEGACY_AGENT_NOTES.md`](docs/archive/LEGACY_AGENT_NOTES.md) |
 
 **Documentation update rule:** When your change alters architecture, UI rules, database schema, or deployment config, update the matching guide in `docs/` (and `README.md` if user-facing) and add a brief row to [`docs/CHANGELOG.md`](docs/CHANGELOG.md). Do **not** bloat `AGENTS.md` with per-turn changelog notes.
 
@@ -64,6 +64,7 @@ Follow these rules on every task:
 ## 4. Hard Invariants (Always Enforce)
 
 ### UI & Visual Rules (details in [`docs/UI_GUIDELINES.md`](docs/UI_GUIDELINES.md))
+
 - **No browser frameworks or bundlers** (no React, Tailwind, jQuery) unless explicitly requested.
 - **Zero CSS gradients** — solid/flat color system only; reuse tokens from `frontend/shared/css/tokens.css` and shared layout rules from `frontend/shared/css/common.css`.
 - **Zero CSS `zoom:` scaling** — native `1:1` scale; use `@media (min-width: 1600px)` for wide desktop layouts.
@@ -77,6 +78,7 @@ Follow these rules on every task:
 - **Locale & Branding:** Prices in `₱`, PH phone numbers (`+63…` / `09…`), keep diacritics (`Las Piñas`, `Dasmariñas`), unified footer copyright `© 2026 UrbanScope • All Rights Reserved`.
 
 ### Architecture & Backend Rules (details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) & [`docs/DATABASE.md`](docs/DATABASE.md))
+
 - **Single-Admin RBAC:** Only `miriamalobren@gmail.com` is Realty Administrator. Standalone `/pages/superadmin/` does **not** exist — Accounts & Roles lives at `/pages/admin/users.html` (accessible only to `miriamalobren@gmail.com`) with Promote/Demote removed and blocked server-side.
 - **Dual REST Gateway:** Pages load `frontend/shared/js/supabase.js` (order: `skeleton.js` in `<head>`, then `supabase.js` → `session.js` → page script). Keep `frontend/shared/js/api.js` in sync and preserve the `null`-on-failure fallback contract.
 - **Vercel Hobby Limit (`<= 12` functions):** `api/` currently has **11** functions — reuse `?action=` routing instead of adding new function files past 12. Hosted authorization uses signed `HttpOnly` cookies + `service_role` DB verification — never trust `localStorage`.
