@@ -1877,6 +1877,16 @@
         return runner;
     }
 
+    function clientNotificationType(row) {
+        let type = String(row.type || '').trim().toLowerCase();
+        if (!type || type === 'info') {
+            // Older notification rows can have only the generated title and an inquiry reference.
+            const match = /^Inquiry(?:\s+(?:INQ-[\d-]+|#?\d+))?\s+(cancelled|canceled|approved)\b/i.exec(String(row.title || '').trim());
+            type = match ? match[1].toLowerCase() : 'info';
+        }
+        return type === 'canceled' ? 'cancelled' : type;
+    }
+
     async function apiGetClientNotifications(email, forceRefreshOrOpts = false) {
         const cleanEmail = (email || '').trim().toLowerCase();
         if (!cleanEmail || getDeletedUserEmails().includes(cleanEmail)) return [];
@@ -1936,7 +1946,7 @@
             if (Array.isArray(serverRows)) {
                 serverRows.forEach(r => {
                     const inqId = r.inquiry_id || r.reference_id || r.id;
-                    const nType = (r.reference_type === 'inquiry' ? 'approved' : (r.type || 'approved')).toLowerCase();
+                    const nType = clientNotificationType(r);
                     const key = `${nType}_${inqId}`;
                     const createdMs = r.created_at ? new Date(r.created_at).getTime() : Date.now();
                     mapByKey.set(key, {
@@ -1947,8 +1957,8 @@
                         inquiryId: inqId,
                         client_email: cleanEmail,
                         property_title: r.property_title || 'General Inquiry',
-                        title: r.title || `Inquiry #${inqId} Approved!`,
-                        message: r.message || `Your inquiry for "${r.property_title || 'General Inquiry'}" has been approved by Miriam Lobren!`,
+                        title: r.title || '',
+                        message: r.message || '',
                         is_read: Boolean(r.is_read),
                         is_seen: Boolean(r.is_seen),
                         created_at: r.created_at,
@@ -1963,9 +1973,10 @@
                 if (Array.isArray(localNotifs)) {
                     localNotifs.forEach(n => {
                         if (n && String(n.client_email || '').trim().toLowerCase() === cleanEmail) {
-                            const key = n.notifKey || `approved_${n.inquiryId || n.id}`;
+                            const type = clientNotificationType(n);
+                            const key = n.notifKey || `${type}_${n.inquiryId || n.id}`;
                             if (!mapByKey.has(key)) {
-                                mapByKey.set(key, { ...n, notifKey: key });
+                                mapByKey.set(key, { ...n, type, notifKey: key });
                             }
                         }
                     });

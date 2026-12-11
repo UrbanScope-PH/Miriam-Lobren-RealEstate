@@ -279,8 +279,32 @@
     }
 
     // ------------------------------------------------------------------
-    // Client Notifications (Approval Alerts & Bell Dropdown)
+    // Client Notifications (Status Alerts & Bell Dropdown)
     // ------------------------------------------------------------------
+    function clientNotificationView(notif) {
+        var type = 'info';
+        var path = 'M12 11v6m0-10v.01';
+        var title = 'Inquiry update';
+        var message = 'View your inquiry history for details.';
+        if (notif.type === 'cancelled') {
+            type = 'cancelled';
+            path = 'm8 8 8 8m0-8-8 8';
+            title = 'Inquiry cancelled';
+            message = 'Your inquiry has been cancelled.';
+        } else if (notif.type === 'approved') {
+            type = 'approved';
+            path = 'm7 12 3.5 3.5L17 9';
+            title = 'Inquiry approved';
+            message = 'Miriam Lobren approved your inquiry.';
+        }
+        return {
+            type: type,
+            icon: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="' + path + '"/></svg>',
+            title: esc(notif.title || title),
+            message: esc(notif.message || message)
+        };
+    }
+
     function getNotifKey(n) {
         if (!n) return '';
         var inqId = n.inquiryId != null ? n.inquiryId : n.inquiry_id;
@@ -319,7 +343,7 @@
         });
     }
 
-    function showClientApprovalToast(notif, cleanEmail) {
+    function showClientNotificationToast(notif, cleanEmail) {
         if (!notif) return;
         // Avoid duplicating toast if history.js already displayed #toastNotice
         var historyToast = document.getElementById('toastNotice');
@@ -342,16 +366,16 @@
         notif.is_seen = true;
 
         var base = getBasePath();
+        var view = clientNotificationView(notif);
         var toast = document.createElement('div');
         toast.id = 'clientApprovalToast';
         toast.className = 'client-approval-toast';
+        toast.dataset.notifType = view.type;
         toast.innerHTML =
-            '<div class="client-approval-toast-icon">' +
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>' +
-            '</div>' +
+            '<div class="client-approval-toast-icon">' + view.icon + '</div>' +
             '<a href="' + base + 'pages/inquiry/history.html" class="client-approval-toast-content" style="color: inherit; text-decoration: none;">' +
-            '<strong>' + esc(notif.title || 'Inquiry Approved!') + '</strong>' +
-            '<span>' + esc(notif.message || 'Miriam Lobren approved your inquiry.') + '</span>' +
+            '<strong>' + view.title + '</strong>' +
+            '<span>' + view.message + '</span>' +
             '</a>' +
             '<button type="button" class="client-approval-toast-close" aria-label="Dismiss notification" title="Dismiss">' +
             '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
@@ -478,7 +502,7 @@
                         localStorage.setItem(toastedKey, JSON.stringify(toastedIds));
                     } catch (e) { }
                 }
-                showClientApprovalToast(newestUntoasted, cleanEmail);
+                showClientNotificationToast(newestUntoasted, cleanEmail);
             }
 
             var badge = document.getElementById('clientNotifBadge');
@@ -495,19 +519,20 @@
             var listEl = document.getElementById('clientNotifList');
             if (listEl) {
                 if (list.length === 0) {
-                    listEl.innerHTML = '<div class="client-notif-empty">No notifications yet. We\'ll alert you here when Miriam Lobren approves your inquiry.</div>';
+                    listEl.innerHTML = '<div class="client-notif-empty">No notifications yet.</div>';
                 } else {
                     var base = getBasePath();
                     listEl.innerHTML = list.slice(0, 12).map(function (n) {
                         var k = getNotifKey(n);
                         var isUnread = (n.is_read !== true) && (!k || readIds.indexOf(k) === -1);
                         var inqId = n.inquiryId != null ? n.inquiryId : n.inquiry_id;
+                        var view = clientNotificationView(n);
                         return '' +
-                            '<a href="' + base + 'pages/inquiry/history.html" class="client-notif-item' + (isUnread ? ' unread' : '') + '" data-key="' + esc(k) + '" data-inq="' + esc(String(inqId || '')) + '">' +
-                            '<span class="client-notif-icon">✓</span>' +
+                            '<a href="' + base + 'pages/inquiry/history.html" class="client-notif-item' + (isUnread ? ' unread' : '') + '" data-notif-type="' + view.type + '" data-key="' + esc(k) + '" data-inq="' + esc(String(inqId || '')) + '">' +
+                            '<span class="client-notif-icon">' + view.icon + '</span>' +
                             '<div class="client-notif-body">' +
-                            '<strong>' + esc(n.title || 'Inquiry Approved!') + '</strong>' +
-                            '<p>' + esc(n.message || 'Your inquiry has been approved by Miriam Lobren.') + '</p>' +
+                            '<strong>' + view.title + '</strong>' +
+                            '<p>' + view.message + '</p>' +
                             '</div>' +
                             '</a>';
                     }).join('');
