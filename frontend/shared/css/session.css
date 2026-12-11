@@ -201,6 +201,21 @@ html.auth-checking body {
     }
 }
 
+[data-notif-type="approved"] {
+    --notif-text: var(--status-success-text);
+    --notif-tint: var(--status-success-bg);
+}
+
+[data-notif-type="cancelled"] {
+    --notif-text: var(--danger-text);
+    --notif-tint: var(--danger-light);
+}
+
+[data-notif-type="info"] {
+    --notif-text: var(--status-info-text);
+    --notif-tint: var(--status-info-bg);
+}
+
 .client-notif-item {
     display: flex;
     align-items: flex-start;
@@ -218,20 +233,20 @@ html.auth-checking body {
 
 @media (hover: hover) and (pointer: fine) {
     .client-notif-item:hover {
-        background: var(--surface-hover);
+        background: var(--notif-tint);
     }
 }
 
 .client-notif-item.unread {
-    background: var(--light-green);
+    background: color-mix(in srgb, var(--notif-tint) 60%, var(--surface));
 }
 
 .client-notif-icon {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: var(--status-success-bg);
-    color: var(--status-success-text);
+    background: var(--notif-tint);
+    color: var(--notif-text);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -249,7 +264,7 @@ html.auth-checking body {
     display: block;
     font-size: 0.84rem;
     font-weight: 700;
-    color: var(--dark-green);
+    color: var(--notif-text);
     margin-bottom: 2px;
 }
 
@@ -274,7 +289,7 @@ html.auth-checking body {
     font-size: 0.84rem;
 }
 
-/* Floating Toast for Client Approval Notification */
+/* Floating inquiry status notification */
 .client-approval-toast {
     position: fixed;
     bottom: 24px;
@@ -283,11 +298,12 @@ html.auth-checking body {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: var(--brand-banner-bg);
-    color: #ffffff;
+    background: var(--surface);
+    color: var(--text-secondary);
     padding: 14px 18px;
     border-radius: 14px;
-    box-shadow: 0 14px 34px rgba(20, 83, 45, 0.32);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
     max-width: min(400px, calc(100vw - 32px));
     opacity: 0;
     transform: translateY(16px);
@@ -306,7 +322,8 @@ html.auth-checking body {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.18);
+    background: var(--notif-tint);
+    color: var(--notif-text);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -323,20 +340,20 @@ html.auth-checking body {
     font-size: 0.88rem;
     font-weight: 800;
     margin-bottom: 2px;
-    color: #ffffff;
+    color: var(--notif-text);
 }
 
 .client-approval-toast-content span {
     display: block;
     font-size: 0.79rem;
-    color: #dcfce7;
+    color: inherit;
     line-height: 1.35;
 }
 
 .client-approval-toast-close {
     background: transparent;
     border: none;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--text-secondary);
     padding: 4px;
     margin-left: 4px;
     border-radius: 6px;
@@ -350,8 +367,8 @@ html.auth-checking body {
 
 @media (hover: hover) and (pointer: fine) {
     .client-approval-toast-close:hover {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.2);
+        color: var(--text-dark);
+        background: var(--surface-hover);
     }
 }
 
@@ -979,12 +996,6 @@ html.dark-mode .client-notif-btn svg {
     }
 }
 
-html.dark-mode .client-notif-icon {
-    background: var(--light-green) !important;
-    color: var(--dark-green) !important;
-    border: 1px solid var(--green-border-soft) !important;
-}
-
 html.dark-mode .profile-dropdown a svg,
 html.dark-mode .profile-dropdown button svg {
     color: var(--dark-green);
@@ -1078,8 +1089,7 @@ html.dark-mode .client-notif-item {
 
 @media (hover: hover) and (pointer: fine) {
     html.dark-mode .profile-dropdown a:hover,
-    html.dark-mode .profile-dropdown button:hover,
-    html.dark-mode .client-notif-item:hover {
+    html.dark-mode .profile-dropdown button:hover {
         background: var(--surface-hover);
         color: var(--dark-green);
     }
@@ -1105,14 +1115,6 @@ html.dark-mode .client-notif-list::-webkit-scrollbar-thumb {
     html.dark-mode .client-notif-list::-webkit-scrollbar-thumb:hover {
         background: var(--us-scroll-thumb-hover);
     }
-}
-
-html.dark-mode .client-notif-item.unread {
-    background: var(--light-green);
-}
-
-html.dark-mode .client-notif-body strong {
-    color: var(--dark-green);
 }
 
 html.dark-mode .client-notif-body p {
