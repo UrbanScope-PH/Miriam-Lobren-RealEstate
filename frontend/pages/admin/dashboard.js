@@ -180,14 +180,14 @@ function getInquiryCalendarRequest(inquiry) {
     const scheduleMatch = message.match(
         /\[Preferred Schedule:\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([^\]\r\n]*)\]/i
     );
-    if (!scheduleMatch) return null;
+    if (!inquiry.preferred_date && !scheduleMatch) return null;
 
-    const dateKey = normalizeCalendarDateKey(scheduleMatch[1]);
+    const dateKey = normalizeCalendarDateKey(inquiry.preferred_date || scheduleMatch[1]);
     if (!dateKey) return null;
 
     const clientName = String(inquiry.client_name || "").trim() || "Client";
     const inquiryTitle = String(inquiry.property_title || "").trim() || "Property viewing";
-    const time = scheduleMatch[2].trim() || "Flexible / Any Time";
+    const time = inquiry.preferred_slot || scheduleMatch?.[2].trim() || "Flexible / Any Time";
     const isViewingRequest = /view|tripping|site/i.test(inquiryTitle);
     const identity = [
         dateKey,
@@ -221,7 +221,7 @@ function buildInquiryModalPayload(inquiry) {
         : "Date unavailable";
     const parsedSchedule = parseInquirySchedule(
         inquiry.message || inquiry.notes,
-        inquiry.schedule_date || inquiry.preferred_date
+        [inquiry.preferred_date || inquiry.schedule_date, inquiry.preferred_slot].filter(Boolean).join(' · ')
     );
 
     return {
@@ -1153,7 +1153,7 @@ function applyDashboardInquiryFilters() {
 
         const parsedSchedule = parseInquirySchedule(
             inquiry.message || inquiry.notes,
-            inquiry.schedule_date || inquiry.preferred_date
+            [inquiry.preferred_date || inquiry.schedule_date, inquiry.preferred_slot].filter(Boolean).join(' · ')
         );
 
         const message = escapeHTML(
@@ -1264,6 +1264,10 @@ function applyDashboardInquiryFilters() {
 
 async function updateDashboardInquiryStatus(rawId, nextStatus) {
     if (!rawId || !nextStatus) return false;
+    if (!await apiUpdateInquiryStatus(rawId, nextStatus)) {
+        window.showFeedbackToast?.('Could not save the status. Please retry.', 'error');
+        throw new Error('Inquiry status was not saved');
+    }
     try {
         const existingRead = JSON.parse(localStorage.getItem("admin_notifs_read_ids") || "[]");
         const readSet = new Set(Array.isArray(existingRead) ? existingRead.map(String) : []);
@@ -1272,10 +1276,6 @@ async function updateDashboardInquiryStatus(rawId, nextStatus) {
         readSet.add(`${String(nextStatus).toLowerCase()}_${rawId}`);
         localStorage.setItem("admin_notifs_read_ids", JSON.stringify(Array.from(readSet)));
     } catch (_) {}
-
-    if (typeof apiUpdateInquiryStatus === "function") {
-        await apiUpdateInquiryStatus(rawId, nextStatus);
-    }
 
     if (typeof window.showFeedbackToast === "function") {
         const msg = nextStatus === "Approved"

@@ -559,6 +559,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.handleStatusChange = async (event, inquiryId) => {
         const newStatus = typeof event === 'string' ? event : (event && event.target ? event.target.value : '');
         if (!newStatus) return;
+        if (!await apiUpdateInquiryStatus(inquiryId, newStatus)) {
+            window.showFeedbackToast?.('Could not save the status. Please retry.', 'error');
+            return false;
+        }
         const targets = [
             document.getElementById(`badge-${inquiryId}`),
             document.getElementById(`mobile-badge-${inquiryId}`)
@@ -599,14 +603,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (_) {}
         }
 
-        // Update DB
-        try {
-            if (typeof apiUpdateInquiryStatus === 'function') {
-                await apiUpdateInquiryStatus(inquiryId, newStatus);
-            }
-        } catch (err) {
-            console.error('Failed to update status in database:', err);
-        }
+        return true;
     };
 
     // View inquiry details modal handler
@@ -619,7 +616,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const phone = inq.phone || inq.client_phone || inq.contact_number || '';
         const rawPropTitle = inq.property_title || propertiesMap[inq.property_id] || (inq.property_id ? `Property #${inq.property_id}` : '');
         const propertyTitle = formatInquiryLabel(rawPropTitle);
-        const parsedSchedule = parseInquirySchedule(inq.message || inq.notes, inq.schedule_date || inq.preferred_date);
+        const parsedSchedule = parseInquirySchedule(inq.message || inq.notes, [inq.preferred_date || inq.schedule_date, inq.preferred_slot].filter(Boolean).join(' · '));
         const schedule = parsedSchedule.display || 'No schedule requested';
         const message = parsedSchedule.cleanMessage || 'No message content provided.';
         const createdAt = inq.created_at
@@ -749,7 +746,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (label) label.textContent = nextStatus === 'Approved' ? 'Approving...' : 'Cancelling...';
 
             try {
-                await window.handleStatusChange(nextStatus, inquiryId);
+                if (!await window.handleStatusChange(nextStatus, inquiryId)) {
+                    if (label) label.textContent = previousLabel;
+                    return;
+                }
                 const nowApproved = nextStatus === 'Approved';
                 const nowCancelled = nextStatus === 'Cancelled';
                 const updatedLabel = nowCancelled ? 'Cancelled by Admin' : nextStatus;

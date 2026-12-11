@@ -287,7 +287,7 @@ function renderSelectedProperty(prop) {
     if (locEl) locEl.textContent = prop.location || 'Cavite / Las Piñas';
     if (lotVal) lotVal.textContent = (prop.lot_area || prop.floor_area || 120) + ' sqm';
     if (typeVal) typeVal.textContent = prop.property_type || 'Residential';
-    if (priceVal) priceVal.textContent = '₱' + Number(prop.price || 0).toLocaleString();
+    if (priceVal) priceVal.textContent = formatListingPrice(prop);
 }
 
 function setPropertySelection(prop, noticeText = '') {
@@ -320,7 +320,7 @@ function renderAvailablePropertyOptions(selectedId = '') {
     const options = loadedProperties.map(property => {
         const rawTitle = escInquiryHtml(property.title || property.propertyName || 'Property');
         const rawLocation = escInquiryHtml(property.location || '');
-        const rawPrice = property.price ? `₱${escInquiryHtml(Number(property.price).toLocaleString())}` : '';
+        const rawPrice = escInquiryHtml(formatListingPrice(property));
         const rawType = escInquiryHtml(property.property_type || 'Residential');
         const rawThumb = escInquiryHtml(resolvePropImage(property.image_url));
         const locationSuffix = rawLocation ? ` - ${rawLocation}` : '';
@@ -766,7 +766,8 @@ async function submitInquiry() {
     const rawMessage = document.getElementById('inquiryMessage').value.trim();
 
     let propertyTitle = "General Consultation";
-    let formattedMessage = rawMessage;
+    let preferredDate = '';
+    let preferredTime = '';
     let scheduleDetails = null;
 
     if (currentInquiryMode === 'general') {
@@ -775,15 +776,9 @@ async function submitInquiry() {
         const prefTime = document.getElementById('preferredTime').value;
 
         propertyTitle = `General Consultation: ${topic}`;
-        let scheduleNote = '';
-        if (prefDate) {
-            scheduleDetails = `${prefDate} (${prefTime})`;
-            scheduleNote = `[Preferred Schedule: ${prefDate} | ${prefTime}]\n\n`;
-        } else if (prefTime && prefTime !== 'Flexible / Any Time') {
-            scheduleDetails = `${prefTime}`;
-            scheduleNote = `[Preferred Slot: ${prefTime}]\n\n`;
-        }
-        formattedMessage = scheduleNote + rawMessage;
+        preferredDate = prefDate;
+        preferredTime = prefDate || prefTime !== 'Flexible / Any Time' ? prefTime : '';
+        scheduleDetails = prefDate ? `${prefDate} (${prefTime})` : (prefTime === 'Flexible / Any Time' ? '' : prefTime);
     } else {
         const rawPropTitle = selectedProperty ? String(selectedProperty.title || selectedProperty.propertyName || "").trim() : "";
         propertyTitle = rawPropTitle
@@ -795,15 +790,9 @@ async function submitInquiry() {
         const prefDate = propDateEl ? propDateEl.value : '';
         const prefTime = propTimeEl ? propTimeEl.value : 'Flexible / Any Time';
 
-        let scheduleNote = '';
-        if (prefDate) {
-            scheduleDetails = `${prefDate} (${prefTime})`;
-            scheduleNote = `[Preferred Schedule: ${prefDate} | ${prefTime}]\n\n`;
-        } else if (prefTime && prefTime !== 'Flexible / Any Time') {
-            scheduleDetails = `${prefTime}`;
-            scheduleNote = `[Preferred Slot: ${prefTime}]\n\n`;
-        }
-        formattedMessage = scheduleNote + rawMessage;
+        preferredDate = prefDate;
+        preferredTime = prefDate || prefTime !== 'Flexible / Any Time' ? prefTime : '';
+        scheduleDetails = prefDate ? `${prefDate} (${prefTime})` : (prefTime === 'Flexible / Any Time' ? '' : prefTime);
     }
 
     // Anti-spam Honeypot Check
@@ -876,7 +865,9 @@ async function submitInquiry() {
         client_name: clientName,
         client_email: clientEmail,
         client_phone: normalizedPhone,
-        message: formattedMessage,
+        message: rawMessage,
+        preferred_date: preferredDate || null,
+        preferred_slot: preferredTime || null,
         status: 'Under Review',
         _hp: hpVal,
         company_website: hpVal,
@@ -905,6 +896,9 @@ async function submitInquiry() {
     if (result && result.success) {
         resetInquiryTurnstile();
         startInquiryCooldown(ownerEmail);
+        const fragment = result.data?.id ? '#inquiry-' + encodeURIComponent(result.data.id) : '';
+        document.getElementById('guestRegisterCtaBtn').href = '../auth/register.html?redirect=' +
+            encodeURIComponent('pages/inquiry/history.html' + fragment);
         showSuccessModal(inquiryData, scheduleDetails);
     } else {
         resetInquiryTurnstile();
@@ -1449,6 +1443,28 @@ window.addEventListener('DOMContentLoaded', () => {
         propTimeSelect.addEventListener('change', () => { timeSelect.value = propTimeSelect.value; });
     }
 
+    const draftKey = 'urbanscope_inquiry_login_draft';
+    const draftFields = ['inquiryMessage', 'consultationTopic', 'preferredDate', 'preferredTime', 'propertyPreferredDate', 'propertyPreferredTime'];
+    const login = document.querySelector('#guestInquiryBanner a');
+    const updateLoginTarget = () => {
+        const query = new URLSearchParams({type: currentInquiryMode});
+        if (currentInquiryMode === 'property' && selectedProperty?.id) query.set('id', selectedProperty.id);
+        const target = 'pages/inquiry/inquiry.html?' + query;
+        login.href = '../auth/login.html?redirect=' + encodeURIComponent(target);
+        return target;
+    };
+    login.addEventListener('click', () => {
+        const target = updateLoginTarget();
+        const fields = Object.fromEntries(draftFields.map(id => [id, document.getElementById(id).value]));
+        try { sessionStorage.setItem(draftKey, JSON.stringify({target, fields})); } catch (_) {}
+    });
+    try {
+        const draft = JSON.parse(sessionStorage.getItem(draftKey));
+        if (draft?.target === 'pages/inquiry/inquiry.html' + location.search) {
+            for (const id of draftFields) document.getElementById(id).value = draft.fields[id] || '';
+            sessionStorage.removeItem(draftKey);
+        }
+    } catch (_) {}
     // Initialize custom UrbanScope UI datepickers
     if (dateInput) initUrbanDatePicker(dateInput);
     if (propDateInput) initUrbanDatePicker(propDateInput);
@@ -1479,5 +1495,5 @@ window.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Escape') closeSuccessModal();
     });
 
-    loadPropertiesCatalog();
+    loadPropertiesCatalog().then(updateLoginTarget);
 });

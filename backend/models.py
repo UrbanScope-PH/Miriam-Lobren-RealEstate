@@ -4,6 +4,7 @@ Validates incoming payloads, enforces length/value bounds, sanitizes image URLs,
 and structures trimmed API responses.
 """
 
+from datetime import date
 from typing import List, Optional
 # pyrefly: ignore [missing-import]
 from pydantic import BaseModel, Field, field_validator
@@ -282,6 +283,8 @@ class PropertyResponse(BaseModel):
 # ==========================================================
 
 class InquiryCreate(_BotProtectedMixin):
+    preferred_date: Optional[date] = None
+    preferred_slot: Optional[str] = Field(default=None, max_length=80)
     client_name: str = Field(..., min_length=2, max_length=120)
     client_email: str = Field(..., min_length=3, max_length=254)
     client_phone: Optional[str] = Field(default="", max_length=40)
@@ -292,6 +295,8 @@ class InquiryCreate(_BotProtectedMixin):
 
 
 class InquiryResponse(BaseModel):
+    preferred_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    preferred_slot: Optional[str] = Field(default=None, max_length=80)
     id: int
     client_name: str
     client_email: str

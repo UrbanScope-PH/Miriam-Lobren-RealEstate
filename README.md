@@ -194,3 +194,7 @@ To reset local SQLite data, delete `backend/urbanscope.db` and restart the serve
 - **Platform:** UrbanScope
 
 &copy; 2026 UrbanScope. All rights reserved.
+
+### Listing drafts and viewing requests
+
+The Add Property editor can save one draft with photos on the current browser and preview it before publishing. Buyers can search by subdivision and maximum budget, return to their inquiry after sign-in, and open a specific request from its notification.
