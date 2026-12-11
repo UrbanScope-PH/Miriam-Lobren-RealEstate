@@ -484,12 +484,19 @@ export default async function handler(req, res) {
             }
         }
 
+        const preferredDate = body.preferred_date || null;
+        if (preferredDate && (typeof preferredDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(preferredDate) ||
+            !Number.isFinite(Date.parse(preferredDate)) || new Date(preferredDate).toISOString().slice(0, 10) !== preferredDate)) {
+            return jsonWithCookies({ success: false, error: 'Invalid preferred date.' }, 400, res);
+        }
         // Force initial status to 'Under Review' server-side
         const insertPayload = {
             property_title: propertyTitle,
             client_name: clientName,
             client_email: clientEmail,
             client_phone: clientPhone,
+            preferred_date: preferredDate,
+            preferred_slot: String(body.preferred_slot || '').slice(0, 80) || null,
             message,
             status: 'Under Review'
         };

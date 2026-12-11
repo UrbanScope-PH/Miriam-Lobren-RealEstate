@@ -90,3 +90,7 @@ Key invariants already enforced across the codebase:
 - **Mobile About Me & Footer:** Centered `21px` heading, circular portrait (`144px–176px`), justified indented bio (always expanded, no "Read full bio" toggle), and mobile-only `.about-mobile-avatar` explicitly hidden on desktop (`> 768px`). Mobile footer places copyright on one line after socials and legal links.
 - **Mobile Admin Dashboard Order:** KPIs (Completed Inquiries spans full row, `min-height: 85px`) → `Inquiry Status` → always-expanded `Property Viewing Calendar` → `Recent Inquiries` (`Recent Notifications` card hidden on mobile while keeping topbar bell).
 - **Property Amenities on Mobile:** Keep exactly 2 clean vertical columns (`16px` gutter; single-list fallback full-width).
+
+### Property cards
+
+Use a linked listing title, the shared price formatter and bundled WebP previews on catalog cards. Galleries keep original photos for viewing and zoom.

@@ -1584,3 +1584,5 @@ html.dark-mode .history-skeleton-card {
     }
 }
 
+
+.inquiry-card:target { outline: 2px solid var(--green); outline-offset: 2px; }

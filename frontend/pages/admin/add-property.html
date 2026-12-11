@@ -236,6 +236,7 @@
             <form class="property-form" id="addPropertyForm">
 
 
+                <button id="resumeListingDraft" type="button" class="cancel-btn" hidden>Resume saved draft</button>
                 <!-- BASIC INFORMATION -->
                 <div class="form-card">
 
@@ -795,17 +796,27 @@
                         Cancel
                     </a>
 
+                    <button type="button" class="cancel-btn" id="saveListingDraft">Save draft on this device</button>
+                    <button type="button" class="cancel-btn" id="previewListing">Preview listing</button>
                     <button
                         type="submit"
                         class="save-btn"
                     >
-                        Save Property
+                        Publish property
                     </button>
 
                 </div>
 
 
             </form>
+            <dialog id="listingPreviewDialog" aria-labelledby="listingPreviewTitle">
+                <h2 id="listingPreviewTitle"></h2>
+                <p id="listingPreviewLocation"></p>
+                <strong id="listingPreviewPrice"></strong>
+                <p id="listingPreviewDescription"></p>
+                <div id="listingPreviewPhotos"></div>
+                <form method="dialog"><button class="cancel-btn">Back to editor</button></form>
+            </dialog>
 
         </section>
 

@@ -139,8 +139,8 @@ def submit_inquiry(payload: InquiryCreate, request: Request):
     # Always force initial inquiry status server-side to prevent status tampering
     forced_status = "Under Review"
     cursor.execute("""
-        INSERT INTO inquiries (property_title, client_name, client_email, client_phone, message, status)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO inquiries (property_title, client_name, client_email, client_phone, message, status, preferred_date, preferred_slot)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         property_title,
         payload.client_name.strip(),
@@ -148,6 +148,8 @@ def submit_inquiry(payload: InquiryCreate, request: Request):
         payload.client_phone.strip() if payload.client_phone else "",
         payload.message.strip(),
         forced_status,
+        payload.preferred_date.isoformat() if payload.preferred_date else None,
+        payload.preferred_slot,
     ))
     conn.commit()
 

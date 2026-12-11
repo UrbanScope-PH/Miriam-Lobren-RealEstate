@@ -203,29 +203,6 @@ function getPropertyDetailUrl(item) {
     return `pages/properties/property-detail.html?id=${encodeURIComponent(String(item?.id ?? ''))}`;
 }
 
-function getPropertyPricingMeta(item) {
-    const priceNum = Number(item?.price || 0);
-    const t = `${item?.title || ''} ${item?.propertyName || ''} ${item?.image_url || ''}`.toLowerCase();
-    if (t.includes('suerte') && priceNum === 2500000) {
-        return { priceDisplay: '₱2.50M - ₱3.00M' };
-    } else if (t.includes('kathleen') && priceNum === 6200000) {
-        return { priceDisplay: '₱6.20M - ₱9.00M' };
-    } else if (t.includes('liora') && priceNum === 2462400) {
-        return { priceDisplay: '₱2.46M - ₱2.89M' };
-    } else if (t.includes('airmen') && priceNum === 8900000) {
-        return { priceDisplay: '₱8.90M - ₱9.03M' };
-    } else if (t.includes('benecia') && priceNum === 9695000) {
-        return { priceDisplay: '₱9.695M' };
-    } else if (t.includes('amore') && priceNum === 7995000) {
-        return { priceDisplay: '₱7.995M' };
-    } else if (t.includes('midori') && priceNum === 3140000) {
-        return { priceDisplay: '₱3.14M - ₱3.22M' };
-    }
-    return {
-        priceDisplay: '₱' + priceNum.toLocaleString()
-    };
-}
-
 function showFeedbackToast(msg, icon = '✓') {
     let toast = document.getElementById('urbanFeedbackToast');
     if (!toast) {
@@ -301,6 +278,8 @@ function resetHomeCategory() {
     }
     if (keywordInput) keywordInput.value = '';
 
+    activeMaxPrice = null;
+    document.getElementById('maxBudget').value = '';
     syncCategoryTabs('all');
     applyCurrentFiltersAndRender();
 }
@@ -368,7 +347,7 @@ function renderFeaturedGrid(list) {
         const specsLot = item.lot_area ? `${item.lot_area} sqm` : (item.floor_area ? `${item.floor_area} sqm` : 'N/A');
         const rawStatus = String(item.status || 'Available').trim().toLowerCase();
         const isSold = rawStatus === 'sold' || rawStatus === 'sold out' || rawStatus === 'finished project';
-        const pricing = getPropertyPricingMeta(item);
+        const pricing = formatListingPrice(item);
 
         const displayTitle = formatPropertyTitle(item.title);
 
@@ -392,7 +371,7 @@ function renderFeaturedGrid(list) {
         <article class="property-card ${isSold ? 'card-sold' : ''} ${mobileExtraClass} reveal-on-scroll" onclick="location.href='${safeDetailUrl}'">
             <div class="property-image">
                 ${badgeHtml}
-                <img src="${safeImgSrc}" alt="${safeTitle}" decoding="async" onerror="this.src='assets/images/property1.jpg'">
+                <img src="${safeImgSrc}" ${listingPreview(imgSrc, true) ? `srcset="${_escHtml(listingPreview(imgSrc, true))} 640w, ${safeImgSrc} 1200w" sizes="(max-width: 768px) 92vw, 360px"` : ''} alt="${safeTitle}" decoding="async" onerror="this.src='assets/images/property1.jpg'">
                 <div class="card-actions">
                     <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
                         onclick="event.stopPropagation(); copyPropertyLink('${safeId}')">
@@ -408,7 +387,7 @@ function renderFeaturedGrid(list) {
                 </div>
             </div>
             <div class="property-info">
-                <h3 class="property-title">${safeTitle}</h3>
+                <h3 class="property-title"><a href="${safeDetailUrl}" onclick="event.stopPropagation()">${safeTitle}</a></h3>
                 <p class="property-location">${safeLocation}</p>
                 <div class="property-details">
                     <span class="spec-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -426,7 +405,7 @@ function renderFeaturedGrid(list) {
                 </div>
                 <div class="property-tcp-container">
                     <div class="property-price-row">
-                        <strong class="property-price tabular-nums">${_escHtml(pricing.priceDisplay)}</strong>
+                        <strong class="property-price tabular-nums">${_escHtml(pricing)}</strong>
                     </div>
                 </div>
             </div>
@@ -500,6 +479,8 @@ function filterPropertyList(list, category, location, keyword, maxPrice = null) 
             const fields = [
                 item.title,
                 item.propertyName,
+                item.subdivision_name,
+                item.subdivisionName,
                 item.location,
                 item.property_type,
                 item.propertyType,
@@ -513,7 +494,7 @@ function filterPropertyList(list, category, location, keyword, maxPrice = null) 
         // 4. Max price / budget filter
         if (maxPrice !== null && maxPrice > 0) {
             const price = Number(item.price) || 0;
-            if (price > maxPrice) return false;
+            if (!price || price > maxPrice) return false;
         }
 
         return true;
@@ -610,6 +591,7 @@ function handleSearchSubmit(e) {
     activeCategory = typeSelect ? typeSelect.value : 'all';
     activeLocation = locSelect ? locSelect.value : 'all';
     if (sortSelect) activeSort = sortSelect.value || 'featured';
+    activeMaxPrice = Number(document.getElementById('maxBudget').value) || null;
     activeKeyword = keywordInput ? keywordInput.value.trim() : '';
 
     syncCategoryTabs(activeCategory);

@@ -63,6 +63,7 @@
     <link rel="stylesheet" href="shared/css/mobile-shell.css">
     <script src="shared/js/splash.js"></script>
     <script src="shared/js/skeleton.js"></script>
+    <script src="shared/js/listing-display.js"></script>
     <script src="shared/js/supabase.js"></script>
     <script src="shared/js/session.js"></script>
 </head>
@@ -144,6 +145,10 @@
                 </div>
 
                 <label class="keyword">
+                    <span class="search-field-label">Max budget (₱)</span>
+                    <input id="maxBudget" type="number" min="1" inputmode="numeric" placeholder="Any budget">
+                </label>
+                <label class="keyword">
                     <span class="search-field-label">Search Keywords</span>
                     <input id="keyword" name="keyword" type="search" inputmode="search" enterkeyhint="search" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="Search subdivisions or locations..."
                         aria-label="Search keywords">
@@ -173,7 +178,7 @@
                 <!-- Property 1: Casasuerte -->
                 <article class="property-card" onclick="location.href='pages/properties/casasuerte.html'">
                     <div class="property-image">
-                        <img src="assets/images/casasuerte.jpg" alt="Casasuerte Townhouse" decoding="async"
+                        <img src="assets/images/casasuerte.jpg" srcset="assets/images/listing-previews/casasuerte.jpg.card.webp 640w, assets/images/casasuerte.jpg 1200w" sizes="(max-width: 768px) 92vw, 360px" alt="Casasuerte Townhouse" decoding="async"
                             onerror="this.src='assets/images/property1.jpg'">
                         <div class="card-actions">
                             <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
@@ -190,7 +195,7 @@
                         </div>
                     </div>
                     <div class="property-info">
-                        <h3>Casasuerte</h3>
+                        <h3><a href="pages/properties/casasuerte.html" onclick="event.stopPropagation()">Casasuerte</a></h3>
                         <p class="property-location">Barangay San Agustin, Trece Martires City, Cavite</p>
                         <div class="property-details">
                             <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -217,7 +222,7 @@
                 <!-- Property 2: Kathleen - Place 5 -->
                 <article class="property-card" onclick="location.href='pages/properties/kathleen.html'">
                     <div class="property-image">
-                        <img src="assets/images/kathleen-facade.jpg" alt="Kathleen - Place 5 Townhouse" decoding="async"
+                        <img src="assets/images/kathleen-facade.jpg" srcset="assets/images/listing-previews/kathleen-facade.jpg.card.webp 640w, assets/images/kathleen-facade.jpg 1200w" sizes="(max-width: 768px) 92vw, 360px" alt="Kathleen - Place 5 Townhouse" decoding="async"
                             onerror="this.src='assets/images/property1.jpg'">
                         <div class="card-actions">
                             <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
@@ -234,7 +239,7 @@
                         </div>
                     </div>
                     <div class="property-info">
-                        <h3>Kathleen - Place 5</h3>
+                        <h3><a href="pages/properties/kathleen.html" onclick="event.stopPropagation()">Kathleen - Place 5</a></h3>
                         <p class="property-location">Molino 7, Bacoor, Cavite</p>
                         <div class="property-details">
                             <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -261,7 +266,7 @@
                 <!-- Property 3: Liora Homes -->
                 <article class="property-card" onclick="location.href='pages/properties/Liora.html'">
                     <div class="property-image">
-                        <img src="assets/images/LioraHomes.jpg" alt="Liora Homes" decoding="async"
+                        <img src="assets/images/LioraHomes.jpg" srcset="assets/images/listing-previews/LioraHomes.jpg.card.webp 640w, assets/images/LioraHomes.jpg 1200w" sizes="(max-width: 768px) 92vw, 360px" alt="Liora Homes" decoding="async"
                             onerror="this.src='assets/images/property1.jpg'">
                         <div class="card-actions">
                             <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
@@ -278,7 +283,7 @@
                         </div>
                     </div>
                     <div class="property-info">
-                        <h3>Liora Homes</h3>
+                        <h3><a href="pages/properties/Liora.html" onclick="event.stopPropagation()">Liora Homes</a></h3>
                         <p class="property-location">Naic, Cavite</p>
                         <div class="property-details">
                             <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -305,7 +310,7 @@
                 <!-- Property 4: Airmen's Village Triplex -->
                 <article class="property-card" onclick="location.href='pages/properties/Airmen.html'">
                     <div class="property-image">
-                        <img src="assets/images/AirmenTriplex.WEBP" alt="Airmen's Village Triplex" decoding="async"
+                        <img src="assets/images/AirmenTriplex.WEBP" srcset="assets/images/listing-previews/AirmenTriplex.WEBP.card.webp 640w, assets/images/AirmenTriplex.WEBP 1200w" sizes="(max-width: 768px) 92vw, 360px" alt="Airmen's Village Triplex" decoding="async"
                             onerror="this.src='assets/images/property1.jpg'">
                         <div class="card-actions">
                             <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
@@ -322,7 +327,7 @@
                         </div>
                     </div>
                     <div class="property-info">
-                        <h3>Airmen's Village Triplex</h3>
+                        <h3><a href="pages/properties/Airmen.html" onclick="event.stopPropagation()">Airmen's Village Triplex</a></h3>
                         <p class="property-location">Pulang Lupa Dos, Las Piñas City</p>
                         <div class="property-details">
                             <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -349,7 +354,7 @@
                 <!-- Property 5: Benecia Single-Attached -->
                 <article class="property-card" onclick="location.href='pages/properties/benecia.html'">
                     <div class="property-image">
-                        <img src="assets/images/benecia-facade.jpg" alt="Benecia Single-Attached House" decoding="async"
+                        <img src="assets/images/benecia-facade.jpg" srcset="assets/images/listing-previews/benecia-facade.jpg.card.webp 640w, assets/images/benecia-facade.jpg 1200w" sizes="(max-width: 768px) 92vw, 360px" alt="Benecia Single-Attached House" decoding="async"
                             onerror="this.src='assets/images/property1.jpg'">
                         <div class="card-actions">
                             <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
@@ -366,7 +371,7 @@
                         </div>
                     </div>
                     <div class="property-info">
-                        <h3>Benecia Single-Attached</h3>
+                        <h3><a href="pages/properties/benecia.html" onclick="event.stopPropagation()">Benecia Single-Attached</a></h3>
                         <p class="property-location">Sihanouk Village, Talon IV, Las Piñas City</p>
                         <div class="property-details">
                             <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -393,7 +398,7 @@
                 <!-- Property 6: Amore Classico -->
                 <article class="property-card" onclick="location.href='pages/properties/amore-classico.html'">
                     <div class="property-image">
-                        <img src="assets/images/amore-facade.jpg" alt="Amore Classico Townhouse" decoding="async"
+                        <img src="assets/images/amore-facade.jpg" srcset="assets/images/listing-previews/amore-facade.jpg.card.webp 640w, assets/images/amore-facade.jpg 1200w" sizes="(max-width: 768px) 92vw, 360px" alt="Amore Classico Townhouse" decoding="async"
                             onerror="this.src='assets/images/property1.jpg'">
                         <div class="card-actions">
                             <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
@@ -410,7 +415,7 @@
                         </div>
                     </div>
                     <div class="property-info">
-                        <h3>Amore Classico</h3>
+                        <h3><a href="pages/properties/amore-classico.html" onclick="event.stopPropagation()">Amore Classico</a></h3>
                         <p class="property-location">Benedetto Residences, Pulang Lupa Uno, Las Piñas City</p>
                         <div class="property-details">
                             <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -437,7 +442,7 @@
                 <!-- Property 7: Midori Mid-Rise Condo – Zone 1 -->
                 <article class="property-card" onclick="location.href='pages/properties/midori.html'">
                     <div class="property-image">
-                        <img src="assets/images/midori-main.webp" alt="Midori Mid-Rise Condo – Zone 1" decoding="async"
+                        <img src="assets/images/midori-main.webp" srcset="assets/images/listing-previews/midori-main.webp.card.webp 640w, assets/images/midori-main.webp 1200w" sizes="(max-width: 768px) 92vw, 360px" alt="Midori Mid-Rise Condo – Zone 1" decoding="async"
                             onerror="this.src='assets/images/property1.jpg'">
                         <div class="card-actions">
                             <button class="card-icon-btn share-btn" type="button" aria-label="Share property"
@@ -454,7 +459,7 @@
                         </div>
                     </div>
                     <div class="property-info">
-                        <h3>Midori Mid-Rise Condo – Zone 1</h3>
+                        <h3><a href="pages/properties/midori.html" onclick="event.stopPropagation()">Midori Mid-Rise Condo – Zone 1</a></h3>
                         <p class="property-location">Zone 1, Buildings 14–21, Dasmariñas, Cavite</p>
                         <div class="property-details">
                             <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
