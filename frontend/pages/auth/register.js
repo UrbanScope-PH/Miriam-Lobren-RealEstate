@@ -493,9 +493,9 @@
             if (result && result.success) {
                 try { sessionStorage.removeItem(DRAFT_STORAGE_KEY); } catch (error) {}
                 setOtpMessage('Account verified and created successfully! Redirecting…', true);
-                const redirectTarget = result.data?.redirect_url || ('../../' + safeNext);
+                const redirectTarget = result.data?.redirect_url || '../../index.html';
                 window.setTimeout(() => {
-                    window.location.href = redirectTarget.startsWith('http') || redirectTarget.startsWith('/')
+                    window.location.href = safeNext === 'index.html' && (redirectTarget.startsWith('http') || redirectTarget.startsWith('/'))
                         ? redirectTarget
                         : ('../../' + safeNext);
                 }, 600);

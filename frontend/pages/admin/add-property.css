@@ -1001,3 +1001,16 @@
     }
 }
 
+
+#listingPreviewDialog {
+    width: min(36rem, 90vw);
+    max-height: 85dvh;
+    overflow: auto;
+    background: var(--surface);
+    color: var(--text-dark);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 24px;
+}
+#listingPreviewPhotos img { width: 100%; height: auto; }
+#resumeListingDraft[hidden] { display: none; }

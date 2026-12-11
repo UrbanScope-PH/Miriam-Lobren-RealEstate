@@ -350,7 +350,7 @@ function renderPropertyDetails(property) {
     if (locEl) {
         locEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${_escDetailHtml(property.location || 'Cavite & Las Piñas, Philippines')}`;
     }
-    if (priceEl) priceEl.innerText = `₱${Number(property.price || 0).toLocaleString()}`;
+    if (priceEl) priceEl.innerText = formatListingPrice(property);
 
     if (statusBadge) {
         statusBadge.hidden = false;
@@ -508,7 +508,7 @@ function renderPropertyDetails(property) {
                 const safeSrc = _escDetailHtml(src);
                 return `
                 <div class="thumb ${idx === 0 ? 'active' : ''}" onclick="selectThumb(${idx})">
-                    <img src="${safeSrc}" alt="Photo ${idx + 1}" loading="lazy" decoding="async">
+                    <img src="${safeSrc}" ${listingPreview(src) ? `srcset="${_escDetailHtml(listingPreview(src))}"` : ''} alt="Photo ${idx + 1}" loading="lazy" decoding="async">
                 </div>
             `;
             }).join('');
@@ -1035,7 +1035,7 @@ function syncLightboxImage() {
             const safeSrc = _escDetailHtml(_safeDetailImg(src, '../../assets/images/property1.jpg'));
             return `
             <div class="lightbox-thumb ${i === currentSlide ? 'active' : ''}" onclick="selectLightboxSlide(${i})">
-                <img src="${safeSrc}" alt="Slide ${i + 1}" loading="lazy" decoding="async">
+                <img src="${safeSrc}" ${listingPreview(src) ? `srcset="${_escDetailHtml(listingPreview(src))}"` : ''} alt="Slide ${i + 1}" loading="lazy" decoding="async">
             </div>
         `;
         }).join('');

@@ -67,6 +67,65 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================
+    // A working copy stays on the admin's device until Publish is selected.
+    const resumeDraft = document.getElementById("resumeListingDraft");
+    let editingSavedDraft = false;
+    const draftDatabase = new Promise((resolve, reject) => {
+        const open = indexedDB.open("urbanscope-listing-editor", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("drafts");
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+    });
+    async function accessDraft(operation, value) {
+        const db = await draftDatabase;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("drafts", operation === "get" ? "readonly" : "readwrite");
+            const store = tx.objectStore("drafts");
+            const request = operation === "put" ? store.put(value, "listing") : store[operation]("listing");
+            tx.oncomplete = () => resolve(request.result);
+            tx.onabort = () => reject(tx.error);
+        });
+    }
+    accessDraft("get").then(draft => { resumeDraft.hidden = !draft; }).catch(() => {});
+    document.getElementById("saveListingDraft").onclick = async () => {
+        const fields = Object.fromEntries([...new FormData(propertyForm)].filter(([, v]) => typeof v === "string"));
+        try {
+            await accessDraft("put", {fields, photos: gallery.getItems().map(item => item.file)});
+            editingSavedDraft = true;
+            resumeDraft.hidden = true;
+            window.showFeedbackToast("Draft saved on this device.", "success");
+        } catch (_) { window.showFeedbackToast("Could not save the draft on this device.", "error"); }
+    };
+    resumeDraft.onclick = async () => {
+        try {
+            const draft = await accessDraft("get");
+            if (!draft) return;
+            for (const [name, value] of Object.entries(draft.fields)) {
+                const field = propertyForm.elements.namedItem(name);
+                if (field) { field.value = value; field.dispatchEvent(new Event("change")); }
+            }
+            gallery.clear();
+            await gallery.addFiles(draft.photos);
+            editingSavedDraft = true;
+            resumeDraft.hidden = true;
+        } catch (_) { window.showFeedbackToast("Could not open the saved draft.", "error"); }
+    };
+    document.getElementById("previewListing").onclick = () => {
+        const fields = new FormData(propertyForm);
+        document.getElementById("listingPreviewTitle").textContent = fields.get("propertyName") || "Untitled listing";
+        document.getElementById("listingPreviewLocation").textContent = fields.get("location");
+        const price = Number(fields.get("price"));
+        document.getElementById("listingPreviewPrice").textContent = price > 0 ? "₱" + price.toLocaleString("en-PH") : "Price on request";
+        document.getElementById("listingPreviewDescription").textContent = fields.get("description");
+        document.getElementById("listingPreviewPhotos").replaceChildren(...gallery.getItems().map(item => {
+            const image = new Image();
+            image.src = item.previewUrl;
+            image.alt = item.label;
+            return image;
+        }));
+        document.getElementById("listingPreviewDialog").showModal();
+    };
+
     // PLACEHOLDER NAVIGATION
     // =========================
 
@@ -320,6 +379,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (typeof window.showFeedbackToast === 'function') {
                     window.showFeedbackToast("Property \"" + property.propertyName + "\" successfully published!", "success");
                 }
+                if (editingSavedDraft) await accessDraft("delete").catch(() => {});
                 propertyForm.reset();
                 setTimeout(() => {
                     window.location.href = "propertylist.html";

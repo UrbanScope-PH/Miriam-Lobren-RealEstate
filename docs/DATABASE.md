@@ -518,3 +518,7 @@ supabase migration new add_some_column   # create the next migration file
 | **Local Development** | SQLite 3 (`backend/urbanscope.db`) | FastAPI REST Endpoints (`/api/*`) |
 | **Cloud Production** | Supabase Postgres (Remote Cloud, RLS-locked) | Public read-only catalog (`properties`, `property_images`) via Supabase `anon` key; all PII, auth, inquiries, properties mutations, and Superadmin routes proxied server-side via Vercel `/api/*` using `service_role` |
 | **Failover Strategy** | Local Cache & Fallback Tables | Non-sensitive UI/catalog `localStorage` resiliency |
+
+### Viewing preferences
+
+Inquiries store optional `preferred_date` and `preferred_slot` columns. The admin calendar still reads schedule tags from older messages. Apply `20261211000000_inquiry_preferred_schedule.sql` before deploying the hosted API. Local SQLite adds the columns at startup.

@@ -2186,6 +2186,8 @@
             client_email: (inquiry.client_email || inquiry.clientEmail || '').trim(),
             client_phone: (inquiry.client_phone || inquiry.clientPhone || '').trim(),
             message: (inquiry.message || '').trim(),
+            preferred_date: inquiry.preferred_date || null,
+            preferred_slot: inquiry.preferred_slot || null,
             status: 'Under Review',
             ...buildBotFields(inquiry, isLocal)
         };

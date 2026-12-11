@@ -228,6 +228,7 @@
             const message = (item.message || '').toLowerCase();
             const phone = (item.client_phone || item.clientPhone || '').toLowerCase();
             const idStr = String(item.id || '');
+            if (('INQ-2026-' + idStr.padStart(3, '0')).toLowerCase().includes(q)) return true;
             return title.includes(q) || message.includes(q) || phone.includes(q) || idStr.includes(q);
         });
 
@@ -273,7 +274,7 @@
                 : rawStatus;
 
             return `
-                <article class="inquiry-card" data-id="${safeId}">
+                <article class="inquiry-card" id="inquiry-${safeId}" data-id="${safeId}">
                     <div class="card-top-row">
                         <div class="card-topic-group">
                             <div class="topic-icon-badge">
@@ -285,7 +286,7 @@
                             <div>
                                 <h3 class="card-title">${title}</h3>
                                 <div class="card-meta-line">
-                                    <span>Inquiry #${safeId}</span>
+                                    <span>Inquiry INQ-2026-${safeId.padStart(3, '0')}</span>
                                     <span>&bull;</span>
                                     <span>Submitted ${formattedDate}</span>
                                 </div>
@@ -319,6 +320,7 @@
                     <div class="card-message-box">
                         <div class="card-message-label">Inquiry Message / Request Details</div>
                         <p class="card-message-text">${message}</p>
+                        ${item.preferred_date || item.preferred_slot ? '<p>Preferred viewing: ' + escHtml([item.preferred_date, item.preferred_slot].filter(Boolean).join(' · ')) + '</p>' : ''}
                     </div>
 
                     <div class="card-actions-row">
@@ -344,6 +346,13 @@
                 </article>
             `;
         }).join('');
+        if (!inquiriesListEl.dataset.openedInquiry && /^#inquiry-\d+$/.test(location.hash)) {
+            const target = document.getElementById(location.hash.slice(1));
+            if (target) {
+                target.scrollIntoView({ block: 'center' });
+                inquiriesListEl.dataset.openedInquiry = 'true';
+            }
+        }
         if (!inquiriesListEl.dataset.actionBound) {
             inquiriesListEl.dataset.actionBound = '1';
             inquiriesListEl.addEventListener('click', (event) => {
@@ -375,7 +384,7 @@
         document.getElementById('modifyInquiryId').value = item.id;
         document.getElementById('modifyPropertyTitle').value = item.property_title || item.propertyTitle || 'General Consultation';
         document.getElementById('modifyClientPhone').value = item.client_phone || item.clientPhone || '';
-        document.getElementById('modifyMessage').value = item.message || '';
+        document.getElementById('modifyMessage').value = String(item.message || '').replace(/^\[Preferred (?:Schedule|Slot):[^\]\n]*\]\s*/, '') || '';
 
         modifyModal.classList.add('active');
         document.getElementById('modifyMessage').focus();
@@ -413,7 +422,8 @@
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving...';
 
-        const updates = { property_title, client_phone, message };
+        const legacySchedule = !item?.preferred_date && !item?.preferred_slot && String(item?.message || '').match(/^\[Preferred (?:Schedule|Slot):[^\]\n]*\]/);
+        const updates = { property_title, client_phone, message: legacySchedule ? legacySchedule[0] + '\n\n' + message : message };
         let success = false;
 
         if (typeof window.apiUpdateMyInquiry === 'function') {

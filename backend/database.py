@@ -244,6 +244,9 @@ def init_db():
 
     cursor.execute("PRAGMA table_info(inquiries)")
     existing_inq_cols = {col[1] for col in cursor.fetchall()}
+    for column in ("preferred_date", "preferred_slot"):
+        if column not in existing_inq_cols:
+            cursor.execute(f"ALTER TABLE inquiries ADD COLUMN {column} TEXT")
     if "cancelled_by" not in existing_inq_cols:
         cursor.execute("ALTER TABLE inquiries ADD COLUMN cancelled_by TEXT")
     if "updated_at" not in existing_inq_cols:

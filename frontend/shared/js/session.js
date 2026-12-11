@@ -373,7 +373,7 @@
         toast.dataset.notifType = view.type;
         toast.innerHTML =
             '<div class="client-approval-toast-icon">' + view.icon + '</div>' +
-            '<a href="' + base + 'pages/inquiry/history.html" class="client-approval-toast-content" style="color: inherit; text-decoration: none;">' +
+            '<a href="' + base + 'pages/inquiry/history.html#inquiry-' + encodeURIComponent(inqId) + '" class="client-approval-toast-content" style="color: inherit; text-decoration: none;">' +
             '<strong>' + view.title + '</strong>' +
             '<span>' + view.message + '</span>' +
             '</a>' +
@@ -528,7 +528,7 @@
                         var inqId = n.inquiryId != null ? n.inquiryId : n.inquiry_id;
                         var view = clientNotificationView(n);
                         return '' +
-                            '<a href="' + base + 'pages/inquiry/history.html" class="client-notif-item' + (isUnread ? ' unread' : '') + '" data-notif-type="' + view.type + '" data-key="' + esc(k) + '" data-inq="' + esc(String(inqId || '')) + '">' +
+                            '<a href="' + base + 'pages/inquiry/history.html#inquiry-' + encodeURIComponent(inqId) + '" class="client-notif-item' + (isUnread ? ' unread' : '') + '" data-notif-type="' + view.type + '" data-key="' + esc(k) + '" data-inq="' + esc(String(inqId || '')) + '">' +
                             '<span class="client-notif-icon">' + view.icon + '</span>' +
                             '<div class="client-notif-body">' +
                             '<strong>' + view.title + '</strong>' +
