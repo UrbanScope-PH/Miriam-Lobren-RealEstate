@@ -10,7 +10,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // UI Toggles (sidebar & profile dropdown) handled by admin-shell.js
 
-    // Sign out handler
     document.querySelectorAll('.profile-signout, .logout-link').forEach(el => {
         el.addEventListener('click', (e) => {
             e.preventDefault();

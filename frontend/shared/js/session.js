@@ -77,9 +77,7 @@
         }
     } catch (e) { }
 
-    // ------------------------------------------------------------------
     // Helpers
-    // ------------------------------------------------------------------
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -144,9 +142,7 @@
         }
     }
 
-    // ------------------------------------------------------------------
     // Session lookup
-    // ------------------------------------------------------------------
     async function getUser() {
         if (userLookupPromise) return userLookupPromise;
         userLookupPromise = (async function () {
@@ -278,9 +274,7 @@
         location.href = getBasePath() + 'index.html';
     }
 
-    // ------------------------------------------------------------------
     // Client Notifications (Status Alerts & Bell Dropdown)
-    // ------------------------------------------------------------------
     function clientNotificationView(notif) {
         var type = 'info';
         var path = 'M12 11v6m0-10v.01';
@@ -554,9 +548,7 @@
 
     window.loadClientNotifications = loadClientNotifications;
 
-    // ------------------------------------------------------------------
     // UI: dropdown + profile chip + notification bell
-    // ------------------------------------------------------------------
     var clientHelpPreviousFocus = null;
     var clientHelpPreviousBodyStyles = null;
     var clientHelpScrollPosition = { x: 0, y: 0 };
@@ -949,9 +941,7 @@
         });
     }
 
-    // ------------------------------------------------------------------
     // UI: Mobile Navigation Drawer
-    // ------------------------------------------------------------------
     function initMobileNav(user) {
         var path = location.pathname.toLowerCase().replace(/\\/g, '/');
         var inAdmin = path.includes('/pages/admin/') || path.includes('/pages/superadmin/');
@@ -1085,9 +1075,7 @@
         });
     }
 
-    // ------------------------------------------------------------------
     // UI: Dark Mode Toggle with Soft Fade-In / Fade-Out Animation
-    // ------------------------------------------------------------------
     function updateThemeToggleButtons(isDark) {
         document.querySelectorAll('.theme-toggle-btn').forEach(function (btn) {
             btn.setAttribute('aria-pressed', String(isDark));
@@ -1249,9 +1237,7 @@
         else acts.insertBefore(button, acts.firstChild);
     }
 
-    // ------------------------------------------------------------------
     // Init
-    // ------------------------------------------------------------------
     async function init() {
         initThemeToggle();
         initClientHelpButton();
@@ -1653,9 +1639,7 @@
         });
     }
 
-    // ------------------------------------------------------------------
     // Scroll-Driven Reveals System (IntersectionObserver)
-    // ------------------------------------------------------------------
     function initScrollReveals() {
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             document.querySelectorAll('.reveal-on-scroll').forEach(function (el) {
@@ -1688,9 +1672,7 @@
         });
     }
 
-    // ------------------------------------------------------------------
     // Floating Back-to-Top Button with Radial Scroll Progress
-    // ------------------------------------------------------------------
     function initBackToTop() {
         var path = location.pathname.toLowerCase().replace(/\\/g, '/');
         if (path.includes('/pages/admin/') || path.includes('/pages/superadmin/')) return;
@@ -1761,9 +1743,7 @@
         updateScrollProgress();
     }
 
-    // ------------------------------------------------------------------
     // Global handlers
-    // ------------------------------------------------------------------
     document.addEventListener('click', async function (e) {
         var helpTrigger = e.target.closest('[data-action="client-help"]');
         if (helpTrigger) {

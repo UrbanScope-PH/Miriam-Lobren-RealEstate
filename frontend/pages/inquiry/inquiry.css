@@ -1422,9 +1422,7 @@ html.dark-mode .inquiry-back-btn:visited {
     }
 }
 
-/* ==========================================================================
-   Dark Mode Overrides for Submit Inquiry Page
-   ========================================================================== */
+/* Dark Mode Overrides for Submit Inquiry Page */
 html.dark-mode body {
     background-color: var(--bg-main);
     color: var(--text-dark);
@@ -1653,9 +1651,7 @@ html.dark-mode .guest-inquiry-banner a {
     color: var(--dark-green);
 }
 
-/* ============================================================
-   CUSTOM URBAN-SCOPE DATEPICKER UI
-   ============================================================ */
+/* CUSTOM URBAN-SCOPE DATEPICKER UI */
 .custom-datepicker-wrap {
     position: relative;
     width: 100%;
@@ -2028,9 +2024,7 @@ html.dark-mode .datepicker-action-today {
     }
 }
 
-/* ============================================================
-   CUSTOM URBAN-SCOPE SELECT DROPDOWN UI
-   ============================================================ */
+/* CUSTOM URBAN-SCOPE SELECT DROPDOWN UI */
 .custom-select-source {
     position: absolute !important;
     width: 1px !important;
@@ -2579,9 +2573,7 @@ html.dark-mode .custom-select-price-pill {
     }
 }
 
-/* ==========================================================================
-   WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px)
-   ========================================================================== */
+/* WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px) */
 @media (min-width: 1600px) {
     .inquiry-page-container {
         max-width: 1440px;

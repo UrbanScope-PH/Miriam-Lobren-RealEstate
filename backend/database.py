@@ -11,7 +11,6 @@ from typing import Generator
 
 import unicodedata
 
-# Database file location
 DB_DIR = Path(__file__).resolve().parent
 DB_PATH = DB_DIR / "urbanscope.db"
 
@@ -100,7 +99,6 @@ def init_db():
         END;
     """)
 
-    # 2. Properties Table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS properties (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -226,7 +224,6 @@ def init_db():
     """)
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_auth_challenge_requests_ip_time ON auth_email_challenge_requests(ip_hash, created_at)")
 
-    # 3. Inquiries Table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS inquiries (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -253,7 +250,6 @@ def init_db():
         cursor.execute("ALTER TABLE inquiries ADD COLUMN updated_at TIMESTAMP")
         cursor.execute("UPDATE inquiries SET updated_at = created_at WHERE updated_at IS NULL")
 
-    # 4. Notifications Table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS notifications (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -598,7 +594,6 @@ def init_db():
         """)
         conn.commit()
 
-    # Inquiries table is ready for client submissions
 
     conn.close()
 

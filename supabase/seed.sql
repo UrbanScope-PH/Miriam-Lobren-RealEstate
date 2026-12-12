@@ -1,19 +1,14 @@
--- ==============================================================================
 -- URBANSCOPE - SEED DATA (development / demo only)
--- ==============================================================================
 -- Taken from backend/supabase_schema.sql (section 8). Run automatically by
 -- `supabase db reset` after all migrations. NOT applied by `supabase db push`.
 --
 -- Change from the original script: the duplicate users row (id 11) that reused
 -- 'urbanscope.cvsu@gmail.com' with a plaintext password was dropped, because it
 -- violates the UNIQUE(email) constraint and made the whole seed fail.
--- ==============================================================================
 
--- ------------------------------------------------------------------------------
 -- 8.1 Seed: Users (Admin Miriam Lobren & Clients — dev/demo PBKDF2 hashes only)
 -- Never store plaintext passwords in SQL seed files. Set custom passwords
 -- locally or reset via the authenticated Admin/Superadmin profile console.
--- ------------------------------------------------------------------------------
 INSERT INTO users (id, email, password_hash, full_name, phone, role, license_number, avatar_url) VALUES
 (
     1,
@@ -68,9 +63,7 @@ INSERT INTO users (id, email, password_hash, full_name, phone, role, license_num
 
 ALTER SEQUENCE users_id_seq RESTART WITH 10;
 
--- ------------------------------------------------------------------------------
 -- 8.2 Seed: Property Types
--- ------------------------------------------------------------------------------
 INSERT INTO property_types (id, name, slug, description) VALUES
 (1, 'Subdivision', 'subdivision', 'Gated suburban communities featuring standalone residences and security'),
 (2, 'Villa', 'villa', 'Spacious luxury houses with landscaped yards and private architecture'),
@@ -81,9 +74,7 @@ INSERT INTO property_types (id, name, slug, description) VALUES
 
 ALTER SEQUENCE property_types_id_seq RESTART WITH 10;
 
--- ------------------------------------------------------------------------------
 -- 8.3 Seed: Properties Catalog (7 Accredited Featured Properties)
--- ------------------------------------------------------------------------------
 INSERT INTO properties (
     id, agent_id, property_type_id, title, subdivision_name,
     address, city, province, location, property_type,
@@ -275,9 +266,7 @@ INSERT INTO properties (
 
 ALTER SEQUENCE properties_id_seq RESTART WITH 20;
 
--- ------------------------------------------------------------------------------
 -- 8.4 Seed: Property Gallery Images (7 Accredited Properties)
--- ------------------------------------------------------------------------------
 INSERT INTO property_images (property_id, image_url, caption, display_order, is_primary) VALUES
 -- Casasuerte (ID: 1)
 (1, 'assets/images/casasuerte.jpg', 'Facade & Built-in Solar', 1, TRUE),
@@ -358,9 +347,7 @@ INSERT INTO property_images (property_id, image_url, caption, display_order, is_
 (7, 'assets/images/midori-toilet.jpg', 'Toilet & Bath', 6, FALSE),
 (7, 'assets/images/midori-patio.jpg', 'Patio Area', 7, FALSE);
 
--- ------------------------------------------------------------------------------
 -- 8.5 Seed: Property Normalized Features
--- ------------------------------------------------------------------------------
 INSERT INTO property_features (property_id, feature_name) VALUES
 (1, 'Gated Entrance'), (1, 'Clubhouse'), (1, 'Basketball Court'), (1, 'Parks & Playgrounds'), (1, 'Built-in Solar Power System'),
 (2, 'Gated Entrance'), (2, 'Clubhouse'), (2, 'Park'), (2, 'Basketball Court'), (2, 'CCTV'), (2, 'Steel Gates Included'),
@@ -370,16 +357,12 @@ INSERT INTO property_features (property_id, feature_name) VALUES
 (6, 'Family Hall'), (6, 'Maid''s Room'), (6, 'Private Patio'), (6, 'Three-Storey Layout'),
 (7, '2nd Floor Units'), (7, 'Inner & End Unit Types'), (7, 'Private Patio'), (7, 'Near Dasmariñas Bayan'), (7, 'Convenient Public Transport');
 
--- ------------------------------------------------------------------------------
 -- 8.6 Seed: Saved Properties (Client Favorites)
--- ------------------------------------------------------------------------------
 INSERT INTO saved_properties (user_id, property_id) VALUES
 (2, 3), -- Client bookmarked Liora Homes
 (2, 4); -- Client bookmarked Airmen Triplex
 
--- ------------------------------------------------------------------------------
 -- 8.7 Seed: Inquiries (Connected with Foreign Keys & Codes)
--- ------------------------------------------------------------------------------
 INSERT INTO inquiries (
     id, inquiry_code, client_id, property_id, assigned_agent_id,
     property_title, client_name, client_email, client_phone, message, status
@@ -426,18 +409,14 @@ INSERT INTO inquiries (
 
 ALTER SEQUENCE inquiries_id_seq RESTART WITH 10;
 
--- ------------------------------------------------------------------------------
 -- 8.8 Seed: Inquiry Documents (Sample Proofs for Loan / Verification)
--- ------------------------------------------------------------------------------
 INSERT INTO inquiry_documents (inquiry_id, document_type, file_name, file_url, file_size_mb, status, remarks, uploaded_at) VALUES
 (2, 'government_id', 'passport_mark_cruz.pdf', 'documents/passport_mark_cruz.pdf', 2.45, 'verified', 'Valid government passport verified.', timezone('utc'::text, now())),
 (2, 'proof_of_income', 'coe_payslip_3months.pdf', 'documents/coe_payslip_3months.pdf', 3.80, 'verified', 'Monthly gross income meets mortgage threshold.', timezone('utc'::text, now())),
 (1, 'government_id', 'drivers_license_sarah.pdf', 'documents/drivers_license_sarah.pdf', 1.85, 'under_review', 'Awaiting secondary address verification.', timezone('utc'::text, now()));
 
--- ------------------------------------------------------------------------------
 -- 8.9 Seed: Appointments (Viewings for Dashboard Calendar)
 -- Matches sample calendar entries in dashboard.js
--- ------------------------------------------------------------------------------
 INSERT INTO appointments (client_id, agent_id, property_id, client_name, client_email, client_phone, appointment_date, appointment_time, title, description, status) VALUES
 (
     3, 1, 1,
@@ -464,9 +443,7 @@ INSERT INTO appointments (client_id, agent_id, property_id, client_name, client_
     'scheduled'
 );
 
--- ------------------------------------------------------------------------------
 -- 8.10 Seed: Testimonials (Home Page Verified Reviews)
--- ------------------------------------------------------------------------------
 INSERT INTO testimonials (user_id, author_name, location, rating, quote, is_featured) VALUES
 (
     3,
@@ -493,9 +470,7 @@ INSERT INTO testimonials (user_id, author_name, location, rating, quote, is_feat
     TRUE
 );
 
--- ------------------------------------------------------------------------------
 -- 8.11 Seed: Notifications (Header Bell Icon)
--- ------------------------------------------------------------------------------
 INSERT INTO notifications (user_id, title, message, reference_type, reference_id, is_read) VALUES
 (1, 'New Property Inquiry', 'Sarah Jenkins submitted a viewing request for Casasuerte.', 'inquiry', 1, FALSE),
 (1, 'Document Uploaded', 'Mark Anthony Cruz submitted Proof of Income for Kathleen.', 'inquiry', 2, FALSE),

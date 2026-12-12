@@ -36,9 +36,7 @@
         return s === 'under review' || s === 'pending' || !s;
     }
 
-    // ==========================================
     // INITIALIZATION & USER SESSION
-    // ==========================================
     async function initHistoryPage() {
         if (window.UrbanSession && typeof window.UrbanSession.getUser === 'function') {
             currentUser = await window.UrbanSession.getUser();
@@ -64,9 +62,7 @@
         loadInquiries();
     }
 
-    // ==========================================
     // FETCH INQUIRIES
-    // ==========================================
     function loadInquiries(silent = false, forceRefresh = false) {
         if (!currentUser || isHistoryLoading) return Promise.resolve();
         isHistoryLoading = true;
@@ -183,9 +179,7 @@
         return Boolean(newlyApproved);
     }
 
-    // ==========================================
     // UPDATE STATS COUNTERS
-    // ==========================================
     function updateStats() {
         const total = allInquiries.length;
         const underReview = allInquiries.filter(i => isInquiryUnderReview(i.status)).length;
@@ -202,9 +196,7 @@
         if (statCancelledEl) statCancelledEl.textContent = cancelled;
     }
 
-    // ==========================================
     // RENDER INQUIRIES LIST
-    // ==========================================
     function renderInquiries() {
         const filtered = allInquiries.filter(item => {
             const rawStatus = (item.status || '').toLowerCase().trim();
@@ -367,9 +359,7 @@
         }
     }
 
-    // ==========================================
     // MODAL TRIGGERS & HANDLERS
-    // ==========================================
 
     // 1. MODIFY MODAL
     window.openModifyModal = function (id) {
@@ -565,9 +555,7 @@
         }
     };
 
-    // ==========================================
     // TOAST HELPER
-    // ==========================================
     let toastTimer = null;
     function showToast(message) {
         if (!toastNotice || !toastMessage) return;
@@ -580,9 +568,7 @@
         }, 3800);
     }
 
-    // ==========================================
     // FILTER & SEARCH LISTENERS
-    // ==========================================
     filterTabs.forEach(tab => {
     tab.addEventListener('click', function () {
         filterTabs.forEach(t => t.classList.remove('active'));
@@ -620,9 +606,7 @@ window.addEventListener('keydown', function (e) {
     }
 });
 
-// ==========================================
 // FORMATTING HELPERS
-// ==========================================
 function getStatusClass(status) {
     const s = (status || '').toLowerCase().trim();
     if (s === 'approved' || s === 'scheduled') return 'status-approved';
@@ -737,7 +721,6 @@ document.addEventListener('urbanscope:user', function (e) {
     if (e && e.detail) scheduleHistoryPoll();
 });
 
-// Start initialization
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
         Promise.resolve(initHistoryPage()).finally(scheduleHistoryPoll);

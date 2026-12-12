@@ -45,9 +45,7 @@ input:focus-visible {
     outline-offset: 3px;
 }
 
-/* ==========================================================================
-   TOPBAR
-   ========================================================================== */
+/* TOPBAR */
 
 .admin-topbar {
     position: sticky;
@@ -508,9 +506,7 @@ input:focus-visible {
     }
 }
 
-/* ==========================================================================
-   SIDEBAR & BACKDROP — EXACT HOME (DASHBOARD) DESIGN (Photo 2)
-   ========================================================================== */
+/* SIDEBAR & BACKDROP — EXACT HOME (DASHBOARD) DESIGN (Photo 2) */
 
 .sidebar-backdrop {
     position: fixed;
@@ -698,9 +694,7 @@ html[data-rbac-access="true"] .admin-sidebar a.nav-item[href$="users.html"] {
     flex-shrink: 0;
 }
 
-/* ==========================================================================
-   RESPONSIVE OVERRIDES
-   ========================================================================== */
+/* RESPONSIVE OVERRIDES */
 
 @media (min-width: 769px) and (max-width: 900px) {
     .admin-topbar {
@@ -1258,9 +1252,7 @@ html[data-theme="dark"] #urbanFeedbackToast {
     }
 }
 
-/* ==========================================================================
-   SHARED MULTI-PHOTO PROPERTY GALLERY EDITOR (Add & Edit Property)
-   ========================================================================== */
+/* SHARED MULTI-PHOTO PROPERTY GALLERY EDITOR (Add & Edit Property) */
 .us-gallery-host {
     display: block;
     width: 100%;
@@ -1849,9 +1841,7 @@ html[data-theme="dark"] .us-admin-select-option.is-selected .us-admin-select-che
     }
 }
 
-/* ==========================================================================
-   ADMIN PORTAL DARK MODE & SOFT FADE ANIMATION (html.dark-mode)
-   ========================================================================== */
+/* ADMIN PORTAL DARK MODE & SOFT FADE ANIMATION (html.dark-mode) */
 .theme-toggle-btn {
     position: relative;
     display: inline-flex;
@@ -2913,9 +2903,7 @@ html.dark-mode .status-pill.status-review {
     margin: 8px 0;
 }
 
-/* ============================================================
-   SHARED PROPERTY ROW ACTIONS DROPDOWN MENU
-   ============================================================ */
+/* SHARED PROPERTY ROW ACTIONS DROPDOWN MENU */
 .prop-actions-dropdown {
     display: inline-flex;
     align-items: center;

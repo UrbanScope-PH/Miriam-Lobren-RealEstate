@@ -1,6 +1,4 @@
-// ================================
 // MANAGE PROPERTIES
-// ================================
 
 const propertyTableBody =
     document.getElementById("propertyTableBody") || document.getElementById("propTableBody");
@@ -76,9 +74,7 @@ function normalizePropertyRowMeta(property) {
 }
 
 
-// ================================
 // LOAD SAVED PROPERTIES
-// ================================
 
 async function loadSavedProperties() {
     if (!propertyTableBody) return;
@@ -129,9 +125,7 @@ async function loadSavedProperties() {
 }
 
 
-// ================================
 // CUSTOM DROPDOWN UI FOR FILTERS
-// ================================
 
 const propCustomSelectControllers = [];
 
@@ -455,9 +449,7 @@ function addPropertyMobileCard(property) {
 }
 
 
-// ================================
 // ADD PROPERTY ROW
-// ================================
 
 function addPropertyRow(property) {
     const meta = normalizePropertyRowMeta(property);
@@ -535,9 +527,7 @@ function addPropertyRow(property) {
 }
 
 
-// ================================
 // DELETE MODAL STATE & HANDLERS
-// ================================
 
 let selectedPropertyId = null;
 
@@ -635,9 +625,7 @@ document.addEventListener("keydown", function (event) {
 });
 
 
-// ================================
 // BUTTON ACTIONS (VIEW, EDIT, STATUS TOGGLE, DELETE)
-// ================================
 
 async function toggleManagedPropertyStatus(propertyId, rawStatus, controlBtn) {
     const currentStatus = String(rawStatus || 'Available').trim().toLowerCase();
@@ -832,9 +820,7 @@ document.addEventListener(
             return;
         }
 
-        // ============================
         // VIEW
-        // ============================
 
         const viewBtn = event.target.closest(".view-btn");
         if (viewBtn) {
@@ -848,9 +834,7 @@ document.addEventListener(
         }
 
 
-        // ============================
         // EDIT
-        // ============================
 
         const editBtn = event.target.closest(".edit-btn");
         if (editBtn) {
@@ -862,9 +846,7 @@ document.addEventListener(
         }
 
 
-        // ============================
         // STATUS TOGGLE (FINISHED <-> AVAILABLE)
-        // ============================
 
         const statusBtn = event.target.closest(".status-toggle-btn");
         if (statusBtn) {
@@ -873,9 +855,7 @@ document.addEventListener(
         }
 
 
-        // ============================
         // RESTORE
-        // ============================
 
         const restoreBtn = event.target.closest(".restore-btn");
         if (restoreBtn) {
@@ -884,9 +864,7 @@ document.addEventListener(
         }
 
 
-        // ============================
         // ARCHIVE
-        // ============================
 
         const archiveBtn = event.target.closest(".archive-btn, .delete-btn");
         if (archiveBtn) {
@@ -900,9 +878,7 @@ document.addEventListener(
 );
 
 
-// ================================
 // LOAD PROPERTIES
-// ================================
 
 loadSavedProperties();
 

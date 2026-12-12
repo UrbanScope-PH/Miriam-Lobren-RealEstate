@@ -19,11 +19,9 @@
         loginLink.href = 'login.html' + window.location.search;
     }
 
-    // ==========================================
     // 1. FORM DRAFT PRESERVATION
     // Preserves typed text inputs in sessionStorage across navigations.
     // Terms acceptance always requires explicit scroll & confirmation.
-    // ==========================================
     const DRAFT_STORAGE_KEY = 'urbanscope_register_draft';
 
     function saveRegisterDraft() {
@@ -72,9 +70,7 @@
             .catch(function () {});
     }
 
-    // ==========================================
     // 2. TERMS OF SERVICE SCROLL-TO-ACCEPT MODAL
-    // ==========================================
     const termsLabel = document.getElementById('termsLabel');
     const termsCheckbox = document.getElementById('terms');
     const termsModalOverlay = document.getElementById('termsModalOverlay');
@@ -313,9 +309,7 @@
         }, true);
     }
 
-    // ==========================================
     // 3. REGISTRATION SUBMISSION
-    // ==========================================
     function setOtpMessage(message, success) {
         if (!emailOtpMessage) return;
         emailOtpMessage.textContent = message || '';

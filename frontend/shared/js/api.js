@@ -8,9 +8,7 @@
 (function (window) {
     'use strict';
 
-    // ----------------------------------------------------------
     // 0. UNIVERSAL DARK MODE PREFERENCE PERSISTENCE ENGINE
-    // ----------------------------------------------------------
     const THEME_STORAGE_KEY = 'urbanscope_theme';
     let globalThemeTimer = null;
 
@@ -172,9 +170,7 @@
         }
     };
 
-    // ----------------------------------------------------------
     // 1. SUPABASE CONFIGURATION
-    // ----------------------------------------------------------
     const SUPABASE_URL = 'https://vfspjuqymfbagesjxjmc.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_96sfQ4F18ypajf6bitBRqg_JtWTL4__';
     const REST_BASE = SUPABASE_URL + '/rest/v1';
@@ -481,9 +477,7 @@
         return cleanEmail === 'miriamalobren@gmail.com' ? 'admin' : 'user';
     }
 
-    // ----------------------------------------------------------
     // 2. PROPERTY SERVICES
-    // ----------------------------------------------------------
     function getStaticFallbackProperties() {
         return [
             {
@@ -1514,9 +1508,7 @@
         return apiArchiveProperty(id);
     }
 
-    // ----------------------------------------------------------
     // 3. INQUIRY & NOTIFICATION SERVICES
-    // ----------------------------------------------------------
     const ADMIN_EVENT_NOTIFS_KEY = 'urbanscope_admin_event_notifs';
     const CLIENT_NOTIFS_KEY = 'urbanscope_client_notifications';
     const INQUIRY_OVERRIDES_KEY = 'urbanscope_inquiry_overrides';
@@ -2665,9 +2657,7 @@
     }
 
 
-    // ----------------------------------------------------------
     // 4. AUTHENTICATION, SUPERADMIN RBAC & USER SERVICES
-    // ----------------------------------------------------------
     const DELETED_USERS_KEY = 'urbanscope_deleted_user_ids';
     const DELETED_USER_EMAILS_KEY = 'urbanscope_deleted_user_emails';
     const SOFT_DELETE_BIO_MARKER = '__URBANSCOPE_DELETED__';
@@ -4543,9 +4533,7 @@
         return runner;
     }
 
-    // ----------------------------------------------------------
     // 5. DASHBOARD & APPOINTMENTS SERVICES
-    // ----------------------------------------------------------
     async function apiGetDashboardKPIs() {
         if (isLocalBackendReachableHost()) {
             try {
@@ -4610,9 +4598,7 @@
         return [];
     }
 
-    // ----------------------------------------------------------
     // 6. EXPOSE TO GLOBAL SCOPE
-    // ----------------------------------------------------------
     window.SUPABASE_URL = SUPABASE_URL;
     window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
     window.supabaseClient = supabaseClient;

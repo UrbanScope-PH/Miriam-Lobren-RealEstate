@@ -1,8 +1,6 @@
 @import url('admin-shell.css');
 
-/* =========================================
-    MAIN CONTENT LAYOUT
-========================================= */
+/* MAIN CONTENT LAYOUT */
 
 .main-content {
     width: 100%;
@@ -26,9 +24,7 @@
 }
 
 
-/* =========================================
-    PAGE HEADER
-========================================= */
+/* PAGE HEADER */
 
 .page-header {
     display: flex;
@@ -89,9 +85,7 @@
 }
 
 
-/* =========================================
-    PROPERTY SEARCH AND FILTERS
-========================================= */
+/* PROPERTY SEARCH AND FILTERS */
 
 .property-tools {
     display: flex;
@@ -183,9 +177,7 @@
 }
 
 
-/* =========================================
-    PROPERTY LISTINGS CARD
-========================================= */
+/* PROPERTY LISTINGS CARD */
 
 .property-card {
     width: 100%;
@@ -221,9 +213,7 @@
 }
 
 
-/* =========================================
-   PROPERTY TABLE
-========================================= */
+/* PROPERTY TABLE */
 
 .table-container {
     width: 100%;
@@ -285,9 +275,7 @@
 }
 
 
-/* =========================================
-   PROPERTY NAME AND IMAGE
-========================================= */
+/* PROPERTY NAME AND IMAGE */
 
 .property-name {
     display: flex;
@@ -350,9 +338,7 @@
 }
 
 
-/* =========================================
-    PROPERTY STATUS
-========================================= */
+/* PROPERTY STATUS */
 
 .status {
     display: inline-block;
@@ -373,9 +359,7 @@
 }
 
 
-/* =========================================
-   PROPERTY ACTION BUTTONS
-========================================= */
+/* PROPERTY ACTION BUTTONS */
 
 .actions {
     display: flex;
@@ -458,9 +442,7 @@
 }
 
 
-/* =========================================
-    DELETE CONFIRMATION MODAL
-========================================= */
+/* DELETE CONFIRMATION MODAL */
 
 .delete-modal {
     position: fixed;
@@ -620,9 +602,7 @@
 }
 
 
-/* =========================================
-   LAPTOP AND DESKTOP
-========================================= */
+/* LAPTOP AND DESKTOP */
 
 @media (min-width: 901px) {
     .main-content {
@@ -652,9 +632,7 @@
 }
 
 
-/* =========================================
-    TABLET AND SMALL LAPTOP
-========================================= */
+/* TABLET AND SMALL LAPTOP */
 
 @media (max-width: 900px) {
     .admin-topbar {
@@ -718,9 +696,7 @@
     }
 }
 
-/* =========================================
-    MOBILE LAYOUT
-========================================= */
+/* MOBILE LAYOUT */
 
 @media (max-width: 768px) {
     html,
@@ -968,9 +944,7 @@
     }
 }
 
-/* =========================================
-    SMALL PHONES
-========================================= */
+/* SMALL PHONES */
 
 @media (max-width: 430px) {
     .admin-topbar {
@@ -1015,9 +989,7 @@
 }
 
 
-/* =========================================
-    REDUCED MOTION ACCESSIBILITY
-========================================= */
+/* REDUCED MOTION ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
     *,
@@ -1100,9 +1072,7 @@
     }
 }
 
-/* ==========================================================================
-   WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px)
-   ========================================================================== */
+/* WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px) */
 @media (min-width: 1600px) {
     .content {
         max-width: 1920px;

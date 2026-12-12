@@ -1869,7 +1869,6 @@ async function _loadDashboardDataInner(options = {}) {
             }).length;
         }
 
-        // Update DOM elements
         const totalInquiriesEl = document.getElementById("kpiTotalInquiries");
         const pendingEl = document.getElementById("kpiPendingInquiries");
         const completedEl = document.getElementById("kpiCompletedInquiries");
