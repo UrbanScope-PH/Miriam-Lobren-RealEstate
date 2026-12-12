@@ -15,9 +15,7 @@ from backend.models import PropertyCreate, PropertyResponse, PropertyUpdate
 router = APIRouter()
 
 
-# ==========================================================
 # PROPERTIES ENDPOINTS
-# ==========================================================
 
 def _attach_property_gallery(cursor, prop_dict: dict) -> dict:
     """Populates gallery_images on a property dictionary when custom gallery rows exist."""

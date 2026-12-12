@@ -263,7 +263,6 @@ function switchInquiryMode(mode) {
             }
         }
 
-        // Render current selection
         if (selectedProperty) {
             renderSelectedProperty(selectedProperty);
         }

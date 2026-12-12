@@ -29,7 +29,6 @@
     <!-- Preload Hero Background -->
     <link rel="preload" as="image" href="assets/images/home-bg.jpg">
 
-    <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -69,7 +68,6 @@
 </head>
 
 <body>
-    <!-- NAVIGATION BAR -->
     <header class="navbar">
         <a class="Cname" href="index.html">
             <img src="assets/images/logo-urban.svg" alt="ML Logo" class="brand-logo" onerror="this.style.display='none'">
@@ -100,7 +98,6 @@
     </header>
 
     <main>
-        <!-- HERO SECTION -->
         <section class="hero" id="home">
             <div class="hero-overlay"></div>
             <div class="hero-content">
@@ -108,7 +105,6 @@
                 <p>Find a Home That Fits Your Needs — Explore Properties for Your Future Home.</p>
             </div>
 
-            <!-- FLOATING SEARCH BAR -->
             <form class="search-bar" id="propertySearch" action="#properties" method="GET"
                 onsubmit="event.preventDefault();">
                 <div class="search-field">
@@ -165,7 +161,6 @@
             </form>
         </section>
 
-        <!-- DISCOVER OUR FEATURED PROPERTIES -->
         <section class="section featured" id="properties">
             <div class="featured-header-row reveal-on-scroll">
                 <div class="section-heading" style="margin-bottom:0;">
@@ -173,7 +168,6 @@
                 </div>
             </div>
 
-            <!-- PROPERTY CARDS GRID -->
             <div class="property-grid" id="propertyGrid">
                 <!-- Property 1: Casasuerte -->
                 <article class="property-card" onclick="location.href='pages/properties/casasuerte.html'">
@@ -490,7 +484,6 @@
             </div>
         </section>
 
-        <!-- ABOUT ME SECTION -->
         <section class="about" id="about">
             <div class="about-content">
                 <div class="about-text reveal-on-scroll">
@@ -519,7 +512,6 @@
             </div>
         </section>
 
-        <!-- FREQUENTLY ASKED QUESTIONS (FAQS) SECTION -->
         <section class="faqs-section" id="faqs">
             <div class="faqs-container">
                 <div class="faqs-heading reveal-on-scroll">
@@ -749,37 +741,6 @@
             </div>
         </section>
 
-        <!-- CLIENT TESTIMONIALS SECTION (Disabled for now)
-        <section class="testimonials-section" id="feedback" style="display: none;">
-            <div class="testimonials-heading">
-                <h2>Client Testimonials</h2>
-                <p>Real stories from families, first-time homebuyers, and OFWs who found their dream homes with Miriam Lobren.</p>
-            </div>
-
-            <div class="testimonials-grid">
-                <article class="testimonial-card">
-                    <div class="stars">★★★★★</div>
-                    <p class="testimonial-quote">"Ms. Miriam Lobren made buying our first home at Kathleen - Place 5 so seamless and stress-free! She guided us through every bank requirement and inspection step with great patience."</p>
-                    <h4 class="testimonial-author">Sarah Jenkins</h4>
-                    <span class="testimonial-location" style="font-size: 13px; color: var(--text-muted); display: block; margin-top: 2px;">Las Piñas City</span>
-                </article>
-
-                <article class="testimonial-card">
-                    <div class="stars">★★★★★</div>
-                    <p class="testimonial-quote">"Very professional and transparent realty service. All property titles and subdivision documents were clearly explained. Highly recommended for OFWs and young families!"</p>
-                    <h4 class="testimonial-author">Mark Anthony Cruz</h4>
-                    <span class="testimonial-location" style="font-size: 13px; color: var(--text-muted); display: block; margin-top: 2px;">Cavite</span>
-                </article>
-
-                <article class="testimonial-card">
-                    <div class="stars">★★★★★</div>
-                    <p class="testimonial-quote">"From our very first website inquiry to our house turnover at Liora Homes, Miriam Lobren provided top-notch assistance. Thank you for our family dream home!"</p>
-                    <h4 class="testimonial-author">Maria Elena Santos</h4>
-                    <span class="testimonial-location" style="font-size: 13px; color: var(--text-muted); display: block; margin-top: 2px;">Imus, Cavite</span>
-                </article>
-            </div>
-        </section>
-        -->
 
         <!-- CTA SECTION (READY TO TRANSFORM YOUR PROPERTY?) -->
         <section class="cta-banner" id="contact">
@@ -798,7 +759,6 @@
         </section>
     </main>
 
-    <!-- FOOTER -->
     <footer class="footer">
         <div class="footer-top">
             <div class="footer-about">
@@ -882,7 +842,6 @@
         </div>
     </footer>
 
-    <!-- CONSULTATION INTENT MODAL -->
     <div class="modal-overlay intent-modal-overlay" id="consultationIntentModal" role="dialog" aria-modal="true"
         aria-labelledby="intentModalTitle">
         <div class="modal-box intent-modal-box">

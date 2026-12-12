@@ -698,9 +698,7 @@ tr {
     line-height: 1.6;
 }
 
-/* ==========================================================
-   RESPONSIVE DESIGN (TABLET, MOBILE, SMALL PHONE)
-   ========================================================== */
+/* RESPONSIVE DESIGN (TABLET, MOBILE, SMALL PHONE) */
 @media (max-width: 1024px) {
     .stats-strip {
         grid-template-columns: repeat(2, 1fr);
@@ -952,9 +950,7 @@ tr {
     border-radius: 8px;
 }
 
-/* ==========================================================================
-   WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px)
-   ========================================================================== */
+/* WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px) */
 @media (min-width: 1600px) {
     .main-content {
         max-width: 1920px;

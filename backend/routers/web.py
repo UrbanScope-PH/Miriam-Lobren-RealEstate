@@ -18,9 +18,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
 
 
-# ==========================================================
 # PORTAL SHORTCUTS & LEGACY ADMIN OVERRIDES (PRE-MOUNT)
-# ==========================================================
 
 shortcut_router = APIRouter()
 
@@ -70,9 +68,7 @@ def redirect_admin_users_html():
     return RedirectResponse(url="/pages/admin/users.html", status_code=status.HTTP_302_FOUND)
 
 
-# ==========================================================
 # LEGACY 301 REDIRECTS & ROOT STATIC PAGES (POST-MOUNT)
-# ==========================================================
 
 public_web_router = APIRouter()
 

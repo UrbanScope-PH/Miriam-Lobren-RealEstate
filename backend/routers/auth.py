@@ -507,9 +507,7 @@ def sync_latest_password_from_supabase(clean_email: str) -> Optional[str]:
     return None
 
 
-# ==========================================================
 # AUTHENTICATION ENDPOINTS (WITH RBAC)
-# ==========================================================
 
 @router.get("/api/auth/csrf", tags=["Auth"])
 def get_csrf_token(request: Request, response: Response):
@@ -1207,9 +1205,7 @@ def get_current_user_profile(user: dict = Depends(require_user)):
     return sanitize_user_dict(user)
 
 
-# ==========================================================
 # PROFILE & PASSWORD MANAGEMENT ENDPOINTS
-# ==========================================================
 
 def _update_user_profile_impl(payload: AdminProfileUpdate, user: dict, *, allow_staff_fields: bool, request: Optional[Request] = None) -> UserResponse:
     conn = get_db_connection()

@@ -946,9 +946,7 @@ html[data-theme="dark"] {
 }
 
 
-/* ==========================================================================
-   MOBILE-NATIVE PLATFORM BASELINE & RESPONSIVE FIXES
-   ========================================================================== */
+/* MOBILE-NATIVE PLATFORM BASELINE & RESPONSIVE FIXES */
 
 /* Prevent WebKit/Chromium tap highlight box and landscape font-size inflation */
 html {
@@ -1254,9 +1252,7 @@ button,
     }
 }
 
-/* ==========================================================================
-   DESKTOP DEFAULTS FOR MOBILE STREAMLINING ELEMENTS (> 768px UNCHANGED)
-   ========================================================================== */
+/* DESKTOP DEFAULTS FOR MOBILE STREAMLINING ELEMENTS (> 768px UNCHANGED) */
 .mobile-cards-list,
 .mobile-expand-wrap,
 .mobile-inline-toggle,
@@ -1273,9 +1269,7 @@ button,
     display: contents;
 }
 
-/* ==========================================================================
-   MOBILE UX PHASES 1–3: COMPACT SCALE CONTRACT & CARD VIEWS (<= 768px)
-   ========================================================================== */
+/* MOBILE UX PHASES 1–3: COMPACT SCALE CONTRACT & CARD VIEWS (<= 768px) */
 @media (max-width: 768px) {
     /* Re-apply mobile safe-area topbar dimensions after desktop safe-area block */
     .navbar,

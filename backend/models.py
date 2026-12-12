@@ -12,9 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from backend.security import sanitize_image_url
 
 
-# ==========================================================
 # AUTH SCHEMAS
-# ==========================================================
 
 class _BotProtectedMixin(BaseModel):
     company_website: Optional[str] = Field(default=None, max_length=256)
@@ -138,9 +136,7 @@ class AuthResponse(BaseModel):
     avatar_url: Optional[str] = None
 
 
-# ==========================================================
 # PROPERTY SCHEMAS
-# ==========================================================
 
 class PropertyCreate(BaseModel):
     title: str = Field(..., min_length=2, max_length=160, description="Listing title")
@@ -278,9 +274,7 @@ class PropertyResponse(BaseModel):
     created_at: Optional[str] = None
 
 
-# ==========================================================
 # INQUIRY SCHEMAS
-# ==========================================================
 
 class InquiryCreate(_BotProtectedMixin):
     preferred_date: Optional[date] = None
@@ -317,9 +311,7 @@ class InquiryUpdate(BaseModel):
     cancelled_by: Optional[str] = Field(default=None, max_length=20)
 
 
-# ==========================================================
 # SUPERADMIN SCHEMAS
-# ==========================================================
 
 class UserRoleUpdate(BaseModel):
     role: str = Field(..., max_length=20, description="Target role: 'user', 'admin', or 'superadmin'")

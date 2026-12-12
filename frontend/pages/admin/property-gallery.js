@@ -339,7 +339,6 @@
                     moveItem(fromIdx, index);
                 });
 
-                // Thumbnail container
                 const thumb = document.createElement('div');
                 thumb.className = 'us-gallery-thumb';
 

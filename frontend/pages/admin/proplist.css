@@ -819,9 +819,7 @@
     cursor: pointer;
 }
 
-/* ==========================================================
-   RESPONSIVE DESIGN (TABLET & MOBILE BREAKPOINTS)
-   ========================================================== */
+/* RESPONSIVE DESIGN (TABLET & MOBILE BREAKPOINTS) */
 @media (max-width: 768px) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
     select,

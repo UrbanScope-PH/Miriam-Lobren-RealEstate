@@ -10,9 +10,7 @@ from backend.database import get_db_connection
 router = APIRouter()
 
 
-# ==========================================================
 # HEALTH & STATS ENDPOINTS
-# ==========================================================
 
 @router.get("/api/health", tags=["System"])
 def health_check():

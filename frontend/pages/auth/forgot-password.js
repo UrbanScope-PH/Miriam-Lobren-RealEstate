@@ -83,9 +83,7 @@
         }, 1000);
     }
 
-    // ==========================================
     // STEP 1: Request Verification Code (Email Only)
-    // ==========================================
     if (requestForm) {
         if (window.UrbanBotGuard) window.UrbanBotGuard.init('resetRequestForm', 'resetTurnstile');
         requestForm.addEventListener('submit', async function (event) {
@@ -140,9 +138,7 @@
         });
     }
 
-    // ==========================================
     // STEP 2: Verify 6-Digit Email Code
-    // ==========================================
     if (verifyForm) {
         verifyForm.addEventListener('submit', async function (event) {
             event.preventDefault();
@@ -204,9 +200,7 @@
         });
     }
 
-    // ==========================================
     // STEP 3: Submit New Password
-    // ==========================================
     if (newPasswordForm) {
         newPasswordForm.addEventListener('submit', async function (event) {
             event.preventDefault();

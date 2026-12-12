@@ -1,7 +1,5 @@
--- ==============================================================================
 -- URBANSCOPE RBAC MIGRATION & TRIGGER SCRIPT
 -- Enforces automatic role detection and seeds authorized admin credentials.
--- ==============================================================================
 
 -- 1. Ensure users table exists with role CHECK constraint
 CREATE TABLE IF NOT EXISTS users (

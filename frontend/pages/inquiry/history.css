@@ -1555,9 +1555,7 @@ html.dark-mode .history-skeleton-card {
     }
 }
 
-/* ==========================================================================
-   WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px)
-   ========================================================================== */
+/* WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px) */
 @media (min-width: 1600px) {
     .history-container {
         max-width: 1640px;

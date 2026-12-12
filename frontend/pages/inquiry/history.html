@@ -21,7 +21,6 @@
 
 <body>
 
-    <!-- NAVIGATION BAR -->
     <header class="navbar">
         <a class="Cname" href="../../index.html">
             <img src="../../assets/images/logo-urban.svg" alt="ML Logo" class="brand-logo" onerror="this.style.display='none'">
@@ -52,10 +51,8 @@
         </div>
     </header>
 
-    <!-- MAIN HISTORY CONTENT -->
     <main class="history-container">
 
-        <!-- HEADER HERO -->
         <section class="history-header">
             <div class="history-header-top">
                 <div class="history-title-group">
@@ -93,7 +90,6 @@
             </div>
         </section>
 
-        <!-- CONTROLS: FILTER TABS & SEARCH -->
         <div class="history-controls">
             <div class="filter-tabs" role="tablist" aria-label="Filter inquiries by status">
                 <button type="button" class="filter-tab active" data-filter="all">All Inquiries</button>
@@ -113,7 +109,6 @@
             </div>
         </div>
 
-        <!-- INQUIRIES LIST CONTAINER -->
         <div id="inquiriesList" class="inquiries-list">
             <div class="history-skeleton-card" aria-hidden="true">
                 <div class="history-sk-head">
@@ -156,7 +151,6 @@
             </div>
         </div>
 
-        <!-- EMPTY STATE -->
         <div id="emptyState" class="empty-state" style="display: none;">
             <div class="empty-state-icon">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -174,7 +168,6 @@
 
     </main>
 
-    <!-- MODIFY INQUIRY MODAL -->
     <div class="modal-overlay" id="modifyModal" role="dialog" aria-modal="true" aria-labelledby="modifyModalTitle">
         <div class="modal-box">
             <div class="modal-header">
@@ -226,7 +219,6 @@
         </div>
     </div>
 
-    <!-- CANCEL INQUIRY MODAL -->
     <div class="modal-overlay" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
         <div class="modal-box">
             <div class="modal-header">
@@ -270,7 +262,6 @@
         </div>
     </div>
 
-    <!-- DELETE INQUIRY MODAL -->
     <div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
         <div class="modal-box">
             <div class="modal-header">
@@ -314,7 +305,6 @@
         </div>
     </div>
 
-    <!-- TOAST NOTICE -->
     <div class="toast-notice" id="toastNotice" role="status" aria-live="polite">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="20 6 9 17 4 12"></polyline>

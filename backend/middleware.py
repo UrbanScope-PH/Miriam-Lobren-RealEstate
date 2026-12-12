@@ -18,9 +18,7 @@ from backend.auth import (
 from backend.database import get_db_connection
 
 
-# ==========================================================
 # PORTAL 403 FORBIDDEN TEMPLATES
-# ==========================================================
 
 FORBIDDEN_HTML = """<!DOCTYPE html>
 <html lang="en">
@@ -208,9 +206,7 @@ FORBIDDEN_SUPERADMIN_HTML = """<!DOCTYPE html>
 </html>"""
 
 
-# ==========================================================
 # REQUEST TOKEN & ROLE HELPERS
-# ==========================================================
 
 def extract_token_from_request(request: Request) -> Optional[str]:
     """Extracts JWT bearer token from Authorization header or access_token cookie (never URL query)."""
@@ -243,9 +239,7 @@ def get_authenticated_user_role(token: str) -> Optional[tuple[str, str]]:
     return row["email"].lower().strip(), row["role"]
 
 
-# ==========================================================
 # STRICT SERVER-SIDE ROUTE GUARD (RBAC MIDDLEWARE)
-# ==========================================================
 
 async def rbac_admin_guard_middleware(request: Request, call_next):
     """

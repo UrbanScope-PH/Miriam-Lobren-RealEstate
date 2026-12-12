@@ -108,9 +108,7 @@ html[data-theme="dark"] {
     border-radius: 999px;
 }
 
-/* ==========================================================================
-   PROGRESSIVE IMAGE SHIMMER (Uncached photos fade in smoothly)
-   ========================================================================== */
+/* PROGRESSIVE IMAGE SHIMMER (Uncached photos fade in smoothly) */
 img.us-img-loading {
     background-color: var(--sk-base);
     background-image: linear-gradient(
@@ -133,9 +131,7 @@ img.us-img-loaded {
     to { opacity: 1; }
 }
 
-/* ==========================================================================
-   INLINE ASYNC DATA SKELETONS (Tables, Cards, Notifications, Agenda, Forms)
-   ========================================================================== */
+/* INLINE ASYNC DATA SKELETONS (Tables, Cards, Notifications, Agenda, Forms) */
 
 /* Admin & Data Table Skeleton Rows */
 .sk-table-row td {
