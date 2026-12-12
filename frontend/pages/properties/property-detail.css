@@ -898,9 +898,7 @@ html[data-auth-state="logged-in"] .inquiry-note,
     }
 }
 
-/* ========================================================
-   FULLSCREEN IMAGE LIGHTBOX & INTERACTIVE ZOOM
-   ======================================================== */
+/* FULLSCREEN IMAGE LIGHTBOX & INTERACTIVE ZOOM */
 .image-lightbox {
     position: fixed;
     inset: 0;
@@ -1191,9 +1189,7 @@ html[data-auth-state="logged-in"] .inquiry-note,
     }
 }
 
-/* ========================================================
-   TOTAL CONTRACT PRICE (TCP) & SAMPLE COMPUTATION SECTION
-   ======================================================== */
+/* TOTAL CONTRACT PRICE (TCP) & SAMPLE COMPUTATION SECTION */
 .tcp-section {
     background: #ffffff;
     border-radius: 16px;
@@ -1633,9 +1629,7 @@ html[data-auth-state="logged-in"] .inquiry-note,
     }
 }
 
-/* ==========================================================================
-   Dark Mode Overrides for Property Showcase & Official Pricelist Card
-   ========================================================================== */
+/* Dark Mode Overrides for Property Showcase & Official Pricelist Card */
 html.dark-mode .status-badge.available,
 html[data-theme="dark"] .status-badge.available {
     background-color: var(--status-success-bg) !important;
@@ -1940,9 +1934,7 @@ html.dark-mode .tcp-document-modal-image-wrap {
     box-shadow: 0 2px 8px rgba(31, 73, 40, 0.25);
 }
 
-/* ==========================================================================
-   WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px)
-   ========================================================================== */
+/* WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px) */
 @media (min-width: 1600px) {
     .detail-container {
         max-width: 1680px;

@@ -142,9 +142,7 @@
     color: #64748b;
 }
 
-/* ============================================================
-   CUSTOM SEARCH BAR DROPDOWN SELECT UI (Property Type & Location)
-   ============================================================ */
+/* CUSTOM SEARCH BAR DROPDOWN SELECT UI (Property Type & Location) */
 .search-select-source {
     position: absolute !important;
     width: 1px !important;
@@ -951,9 +949,7 @@ html.dark-mode .property-status-badge.badge-sold {
     color: var(--text-dark);
 }
 
-/* ========================================================
-   FAQS SECTION
-   ======================================================== */
+/* FAQS SECTION */
 .faqs-section {
     padding: 85px 6%;
     background-color: var(--bg-page);
@@ -1848,9 +1844,7 @@ html.dark-mode .property-status-badge.badge-sold {
     text-overflow: ellipsis;
 }
 
-/* ============================================================
-   CUSTOM SORT SELECT DROPDOWN UI (#homeSortSelect)
-   ============================================================ */
+/* CUSTOM SORT SELECT DROPDOWN UI (#homeSortSelect) */
 .sort-select-source {
     position: absolute !important;
     width: 1px !important;
@@ -2165,9 +2159,7 @@ html.dark-mode .property-status-badge.badge-sold {
     }
 }
 
-/* ========================================================
-   CONSULTATION INTENT MODAL
-   ======================================================== */
+/* CONSULTATION INTENT MODAL */
 .modal-overlay.intent-modal-overlay {
     position: fixed;
     top: 0;
@@ -2571,9 +2563,7 @@ html.dark-mode .property-status-badge.badge-sold {
     }
 }
 
-/* ==========================================================================
-   Dark Mode Overrides for Homepage (html.dark-mode)
-   ========================================================================== */
+/* Dark Mode Overrides for Homepage (html.dark-mode) */
 html.dark-mode .featured,
 html.dark-mode .testimonials-section {
     background-color: var(--bg-page);
@@ -3003,9 +2993,7 @@ html.dark-mode .intent-link-text {
     }
 }
 
-/* ==========================================================================
-   Dark Mode Styles for FAQ Pills & Spec Badges
-   ========================================================================== */
+/* Dark Mode Styles for FAQ Pills & Spec Badges */
 
 html.dark-mode .property-details span,
 html.dark-mode .property-details .spec-pill {

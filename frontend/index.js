@@ -957,7 +957,6 @@ function initSearchSelect(selectEl) {
         }
     });
 
-    // Initial display
     updateDisplay();
 }
 
@@ -1121,7 +1120,6 @@ function initSortSelect(selectEl) {
         }
     });
 
-    // Initial display
     updateDisplay();
 }
 

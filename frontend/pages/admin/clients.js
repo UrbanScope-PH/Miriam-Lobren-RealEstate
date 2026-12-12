@@ -19,7 +19,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // UI Toggles (sidebar & profile dropdown) handled by admin-shell.js
 
-    // Sign out handler
     document.querySelectorAll('.profile-signout, .logout-link').forEach(el => {
         el.addEventListener('click', (e) => {
             e.preventDefault();
@@ -555,7 +554,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (statusMenuEl && !statusMenuEl.hidden) closeStatusMenu(false);
     });
 
-    // Status change handler
     window.handleStatusChange = async (event, inquiryId) => {
         const newStatus = typeof event === 'string' ? event : (event && event.target ? event.target.value : '');
         if (!newStatus) return;
@@ -584,7 +582,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        // Update local array
         const found = inquiries.find(i => String(i.id) === String(inquiryId));
         if (found) {
             found.status = newStatus;
@@ -606,7 +603,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return true;
     };
 
-    // View inquiry details modal handler
     window.viewInquiryDetails = (inquiryId) => {
         const inq = inquiries.find(i => String(i.id) === String(inquiryId));
         if (!inq || !modal || !modalContent) return;
@@ -830,7 +826,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Search input listener
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
             searchQuery = e.target.value.trim();

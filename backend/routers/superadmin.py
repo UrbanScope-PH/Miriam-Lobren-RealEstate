@@ -370,9 +370,7 @@ def _sync_delete_user_to_supabase(target_email: str, user_id: int = None) -> Non
         pass
 
 
-# ==========================================================
 # SUPERADMIN EXECUTIVE & USER DIRECTORY ENDPOINTS
-# ==========================================================
 
 @router.get("/api/superadmin/overview", tags=["Superadmin"])
 def get_superadmin_overview(current_superadmin: dict = Depends(require_superadmin)):

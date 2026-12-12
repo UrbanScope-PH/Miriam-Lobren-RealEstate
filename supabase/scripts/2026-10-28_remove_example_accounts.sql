@@ -1,7 +1,5 @@
--- ==============================================================================
 -- URBANSCOPE - ONE-OFF DATA CLEANUP: remove @example.com demo accounts
 -- Target: live Supabase project (vfspjuqymfbagesjxjmc)
--- ==============================================================================
 -- HOW TO RUN: Supabase Dashboard -> SQL Editor -> + New query -> paste -> RUN.
 -- This is a data fix, NOT a schema migration, so it lives outside migrations/
 -- and is never run automatically by the Supabase CLI. Safe to re-run.
@@ -13,7 +11,6 @@
 --   saved_properties 1, 2 (user 2 -> deleted automatically, ON DELETE CASCADE)
 --   testimonials 1, 2, 3 (user_id becomes NULL via ON DELETE SET NULL; the
 --                review text stays, so the home page testimonials still show)
--- ==============================================================================
 
 BEGIN;
 
@@ -30,12 +27,10 @@ WHERE client_email ILIKE '%@example.com';
 DELETE FROM users
 WHERE email ILIKE '%@example.com';
 
--- ------------------------------------------------------------------------------
 -- OPTIONAL: inquiries from emails that don't belong to any registered account.
 -- At time of writing this matches only inquiry #16
 -- (czarinasanchez2@gmail.com, "Residential Lot", "Magkano hulugan?").
 -- Uncomment to remove it.
--- ------------------------------------------------------------------------------
 -- DELETE FROM inquiries i
 -- WHERE i.client_id IS NULL
 --   AND NOT EXISTS (

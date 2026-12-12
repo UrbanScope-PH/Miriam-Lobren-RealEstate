@@ -2483,9 +2483,7 @@
   .dashboard-content { padding-inline: 14px; }
 }
 
-/* ==========================================================
-   INQUIRY DETAILS MODAL
-   ========================================================== */
+/* INQUIRY DETAILS MODAL */
 .modal-overlay {
     position: fixed;
     inset: 0;

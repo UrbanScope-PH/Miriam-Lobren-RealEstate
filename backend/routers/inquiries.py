@@ -69,9 +69,7 @@ def _is_staff_user(user: dict) -> bool:
     return is_main_admin_email(user.get("email"))
 
 
-# ==========================================================
 # INQUIRY ENDPOINTS
-# ==========================================================
 
 @router.post("/api/inquiries", tags=["Inquiries"])
 def submit_inquiry(payload: InquiryCreate, request: Request):

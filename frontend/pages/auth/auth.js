@@ -1,6 +1,4 @@
-// ==========================================
 // 0. DARK MODE BOOTSTRAP & SOFT FADE TOGGLE
-// ==========================================
 (function initAuthTheme() {
     const THEME_STORAGE_KEY = "urbanscope_theme";
     const root = document.documentElement;
@@ -149,9 +147,7 @@
     });
 })();
 
-// ==========================================
 // 1. CAROUSEL, SLIDING & SWIPE/TAP LOGIC
-// ==========================================
 
 const totalRealSlides = 5;
 const totalTrackSlides = totalRealSlides + 2;
@@ -188,7 +184,6 @@ function nextSlide() {
 
     trackIndex++;
 
-    // Calculate dot:
     // When trackIndex = 2..5 -> dot 1..4
     // When trackIndex = 6 (clone of slide 1) -> dot 0!
     let nextDot = (trackIndex - 1) % totalRealSlides;
@@ -225,7 +220,6 @@ function prevSlide() {
 
     trackIndex--;
 
-    // Calculate dot:
     // When trackIndex = 0 (clone of slide 5) -> dot 4!
     // When trackIndex = 1..5 -> dot 0..4
     let prevDot = (trackIndex - 1) % totalRealSlides;
@@ -453,9 +447,7 @@ if (document.readyState === "loading") {
 }
 
 
-// ==========================================
 // 2. PASSWORD TOGGLE (SHOW / HIDE)
-// ==========================================
 
 function togglePassword(inputId, btn) {
     const input = document.getElementById(inputId);
@@ -472,9 +464,7 @@ function togglePassword(inputId, btn) {
 }
 
 
-// ==========================================
 // 3. REGISTRATION VALIDATION & STRENGTH METER
-// ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
     const registerForm = document.querySelector("form[action='register.php']") || document.getElementById("registerForm");
@@ -542,9 +532,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// ==========================================
 // 4. GOOGLE IDENTITY SERVICES AUTHENTICATION
-// ==========================================
 
 (function initGoogleAuthentication() {
     // Google Identity Services rejects raw loopback IPs (127.0.0.1) in Authorized JavaScript origins
@@ -1156,9 +1144,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 })();
 
-// ==========================================
 // 5. SHARED BOT DEFENSE & OPTIONAL TURNSTILE GUARD
-// ==========================================
 (function initUrbanBotGuard() {
     const pageLoadedAt = Date.now();
     const formTimestamps = new Map();

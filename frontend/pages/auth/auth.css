@@ -788,9 +788,7 @@ body {
     }
 }
 
-/* ==========================================
-   Responsive Layouts: Mobile, Tablet & Landscape
-   ========================================== */
+/* Responsive Layouts: Mobile, Tablet & Landscape */
 
 /* 1. TABLET & DESKTOP VIEW (2-column side-by-side when viewport has sufficient width & height) */
 @media (min-width: 769px) and (min-height: 540px) {
@@ -1324,9 +1322,7 @@ body {
         font-size: 12.5px;
     }
 }
-/* ==========================================
-   Registration Page Additions
-   ========================================== */
+/* Registration Page Additions */
 .input-box.has-toggle {
     position: relative;
 }
@@ -1468,9 +1464,7 @@ input:user-invalid {
     border-color: #c0392b;
 }
 
-/* ==========================================
-   Terms of Service & Privacy Policy Modal
-   ========================================== */
+/* Terms of Service & Privacy Policy Modal */
 body.terms-modal-open {
     overflow: hidden !important;
 }
@@ -2190,9 +2184,7 @@ body.terms-modal-open {
     }
 }
 
-/* ==========================================
-   Admin Login Page Additions
-   ========================================== */
+/* Admin Login Page Additions */
 .admin-badge-pill {
     display: inline-flex;
     align-items: center;
@@ -2251,7 +2243,7 @@ body.terms-modal-open {
     }
 }
 
-/* ---------- Login notice ---------- */
+/* Login notice */
 
 .auth-notice {
     margin: 0 0 10px;

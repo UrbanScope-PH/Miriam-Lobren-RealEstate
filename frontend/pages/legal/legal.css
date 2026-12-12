@@ -1060,9 +1060,7 @@ html.dark-mode .btn-contact-secondary {
     }
 }
 
-/* ==========================================================================
-   WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px)
-   ========================================================================== */
+/* WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px) */
 @media (min-width: 1600px) {
     .legal-hero {
         padding-left: 3.5%;

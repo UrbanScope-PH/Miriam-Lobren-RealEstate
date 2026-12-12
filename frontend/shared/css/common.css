@@ -978,9 +978,7 @@ svg {
     }
 }
 
-/* ==========================================================================
-   Scroll-Driven Reveal System & Micro-Interactions
-   ========================================================================== */
+/* Scroll-Driven Reveal System & Micro-Interactions */
 .reveal-on-scroll {
     opacity: 0;
     transform: translateY(14px);
@@ -1016,9 +1014,7 @@ svg {
     }
 }
 
-/* ==========================================================================
-   Floating Back-to-Top Button with Radial Scroll Progress
-   ========================================================================== */
+/* Floating Back-to-Top Button with Radial Scroll Progress */
 .back-to-top-btn {
     position: fixed;
     bottom: calc(92px + env(safe-area-inset-bottom, 0px));
@@ -1162,9 +1158,7 @@ html[data-theme="dark"] .btt-icon {
     }
 }
 
-/* ============================================================
-   UNIVERSAL DESIGN SYSTEM EXTENSIONS (RULES 10, 11, 14, 19, 20)
-   ============================================================ */
+/* UNIVERSAL DESIGN SYSTEM EXTENSIONS (RULES 10, 11, 14, 19, 20) */
 
 /* Universal Non-blocking Feedback Toast (Rule 20) */
 #urbanFeedbackToast,

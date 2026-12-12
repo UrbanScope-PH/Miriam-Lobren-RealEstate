@@ -372,7 +372,7 @@ html.auth-checking body {
     }
 }
 
-/* ---------- Profile chip (public navbar) ---------- */
+/* Profile chip (public navbar) */
 .profile-menu {
     position: relative;
     display: inline-flex;
@@ -470,7 +470,7 @@ html.auth-checking body {
     transform: rotate(180deg);
 }
 
-/* ---------- Dropdown ---------- */
+/* Dropdown */
 .profile-dropdown {
     position: absolute;
     right: 0;
@@ -1677,9 +1677,7 @@ html.dark-mode .property-image::after {
     display: none !important;
 }
 
-/* ========================================================
-   Floating Contact Action Button (FAB)
-   ======================================================== */
+/* Floating Contact Action Button (FAB) */
 .contact-fab {
     position: fixed;
     bottom: calc(24px + env(safe-area-inset-bottom, 0px));
@@ -1887,9 +1885,7 @@ html.dark-mode .fab-action-btn.fab-call {
     }
 }
 
-/* ========================================================
-   First-Time Visitor Chat FAB Wiggle Animation
-   ======================================================== */
+/* First-Time Visitor Chat FAB Wiggle Animation */
 @keyframes fabWiggle {
     0% {
         transform: rotate(0deg) scale(1);

@@ -1,8 +1,6 @@
 @import url('admin-shell.css');
 
-/* ================================
-   PAGE CONTENT
-================================ */
+/* PAGE CONTENT */
 
 .content {
     width: 100%;
@@ -77,9 +75,7 @@
     flex-shrink: 0;
 }
 
-/* ================================
-   FORM CARDS
-================================ */
+/* FORM CARDS */
 
 .property-form {
     display: flex;
@@ -217,9 +213,7 @@
     line-height: 1.6;
 }
 
-/* ================================
-   INPUT PREFIX AND SUFFIX
-================================ */
+/* INPUT PREFIX AND SUFFIX */
 
 .input-with-prefix,
 .input-with-suffix {
@@ -263,9 +257,7 @@
     border-radius: 0 8px 8px 0;
 }
 
-/* ================================
-   CURRENT IMAGES
-================================ */
+/* CURRENT IMAGES */
 
 .image-section {
     display: flex;
@@ -337,9 +329,7 @@
     text-align: center;
 }
 
-/* ================================
-   IMAGE UPLOAD
-================================ */
+/* IMAGE UPLOAD */
 
 .upload-area {
     display: flex;
@@ -438,9 +428,7 @@
     border: 1px solid var(--border);
 }
 
-/* ================================
-   FORM ACTIONS
-================================ */
+/* FORM ACTIONS */
 
 .form-actions {
     display: flex;
@@ -500,9 +488,7 @@
     transform: translateY(1px);
 }
 
-/* ================================
-   FOOTER
-================================ */
+/* FOOTER */
 
 .page-footer {
     display: flex;
@@ -519,9 +505,7 @@ html:has(body.sidebar-is-open) {
     overflow: hidden;
 }
 
-/* ================================
-   LARGE LAPTOPS
-================================ */
+/* LARGE LAPTOPS */
 
 @media (min-width: 1600px) {
     :root {
@@ -551,9 +535,7 @@ html:has(body.sidebar-is-open) {
     }
 }
 
-/* ================================
-   SMALL LAPTOPS
-================================ */
+/* SMALL LAPTOPS */
 
 @media (max-width: 1200px) {
     :root {
@@ -587,9 +569,7 @@ html:has(body.sidebar-is-open) {
     }
 }
 
-/* ================================
-   TABLETS
-================================ */
+/* TABLETS */
 
 @media (max-width: 900px) {
     :root {
@@ -634,9 +614,7 @@ html:has(body.sidebar-is-open) {
     }
 }
 
-/* ================================
-   PHONES
-================================ */
+/* PHONES */
 
 @media (max-width: 768px) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
@@ -869,9 +847,7 @@ html:has(body.sidebar-is-open) {
     }
 }
 
-/* ================================
-   VERY SMALL PHONES
-================================ */
+/* VERY SMALL PHONES */
 
 @media (max-width: 480px) {
     .content {
@@ -895,9 +871,7 @@ html:has(body.sidebar-is-open) {
     }
 }
 
-/* ================================
-   REDUCED MOTION
-================================ */
+/* REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
     *,
@@ -973,9 +947,7 @@ html:has(body.sidebar-is-open) {
     }
 }
 
-/* ==========================================================================
-   WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px)
-   ========================================================================== */
+/* WIDE DESKTOP LAYOUT (100% RESOLUTION >= 1600px) */
 @media (min-width: 1600px) {
     .content {
         max-width: 1760px;

@@ -223,7 +223,6 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Sort select change listener
     if (sortSelect) {
         sortSelect.addEventListener('change', () => {
             applyClientSortAndRender();

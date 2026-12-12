@@ -1,13 +1,9 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // =========================
     // OTHER ELEMENTS (Sidebar & Profile handled by admin-shell.js)
-    // =========================
 
-    // =========================
     // INQUIRIES SUBMENU
-    // =========================
     const inquiriesToggle = document.getElementById("inquiriesToggle");
     const inquiriesGroup = document.getElementById("inquiriesGroup");
     if (inquiriesToggle && inquiriesGroup) {
@@ -40,9 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // =========================
     // FORM & UPLOAD REFERENCES
-    // =========================
     const propertyForm = document.getElementById("addPropertyForm");
     const propertyImages = document.getElementById("propertyImages");
     const imagePreview = document.getElementById("imagePreview");
@@ -66,7 +60,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // =========================
     // A working copy stays on the admin's device until Publish is selected.
     const resumeDraft = document.getElementById("resumeListingDraft");
     let editingSavedDraft = false;
@@ -126,9 +119,6 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("listingPreviewDialog").showModal();
     };
 
-    // PLACEHOLDER NAVIGATION
-    // =========================
-
     document.querySelectorAll("[data-notice]").forEach((link) => {
         link.addEventListener("click", (event) => {
             event.preventDefault();
@@ -139,9 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // =========================
     // CLEAR FORM
-    // =========================
 
     if (propertyForm) {
         propertyForm.addEventListener("reset", () => {
@@ -156,9 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // =========================
     // SAVE PROPERTY
-    // =========================
 
     if (propertyForm) {
         propertyForm.addEventListener("submit", async (event) => {

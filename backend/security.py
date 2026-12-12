@@ -22,9 +22,7 @@ from typing import Any, Optional
 from fastapi import Request, Response
 
 
-# ==========================================================
 # ENVIRONMENT & RUNTIME HELPERS
-# ==========================================================
 
 def is_production_mode() -> bool:
     env = (
@@ -133,9 +131,7 @@ def get_supabase_service_key(anon_key: str = "") -> str:
     return ""
 
 
-# ==========================================================
 # RATE LIMITER (SLIDING WINDOW WITH OPTIONAL SQLITE PERSISTENCE)
-# ==========================================================
 
 _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS: dict[str, dict[str, float | int]] = {}
@@ -184,9 +180,7 @@ def reset_rate_limits_for_tests() -> None:
         _RATE_BUCKETS.clear()
 
 
-# ==========================================================
 # ORIGIN & CSRF HELPERS
-# ==========================================================
 
 CSRF_COOKIE_NAME = "urbanscope_csrf"
 
@@ -272,9 +266,7 @@ def verify_csrf_protection(request: Request) -> bool:
     return hmac.compare_digest(cookie_csrf.encode("utf-8"), header_csrf.encode("utf-8"))
 
 
-# ==========================================================
 # BOT PROTECTION (HONEYPOT / TIMING / OPTIONAL TURNSTILE)
-# ==========================================================
 
 def verify_bot_defense(
     request: Optional[Request],
@@ -322,9 +314,7 @@ def verify_bot_defense(
     return True, ""
 
 
-# ==========================================================
 # SANITIZATION & FILE UPLOAD VALIDATION
-# ==========================================================
 
 _IMAGE_DATA_URL_RE = re.compile(r"^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=\s]+$", re.IGNORECASE)
 _RELATIVE_ASSET_RE = re.compile(r"^assets/images/[A-Za-z0-9._/\-]+$")

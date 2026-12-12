@@ -62,9 +62,7 @@
 
     const pageKind = detectPageKind();
 
-    // =========================================================================
     // REUSABLE INLINE SKELETON BUILDERS (for async data sections)
-    // =========================================================================
 
     function buildTableRows(count, variant) {
         const rows = Math.max(1, Number(count) || 4);
@@ -326,9 +324,7 @@
         `;
     }
 
-    // =========================================================================
     // FULL-PAGE ENTRY SKELETON TEMPLATES (9 page layouts)
-    // =========================================================================
 
     function buildTopbarSkeleton(isAdmin) {
         return `
@@ -655,9 +651,7 @@
         `;
     }
 
-    // =========================================================================
     // PAGE ENTRY SKELETON LIFECYCLE
-    // =========================================================================
 
     let overlayEl = null;
     let mountedAt = 0;
@@ -773,9 +767,7 @@
         dismissed = true;
     }
 
-    // =========================================================================
     // PROGRESSIVE IMAGE SHIMMER (ALL PAGES)
-    // =========================================================================
 
     function enhanceImageSkeleton(img) {
         if (!img || img.nodeName !== 'IMG') return;
@@ -825,9 +817,7 @@
         initProgressiveImageSkeletons();
     }
 
-    // =========================================================================
     // PUBLIC API
-    // =========================================================================
 
     window.UrbanSkeleton = {
         __initialized: true,
