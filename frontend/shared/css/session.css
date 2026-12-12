@@ -2230,6 +2230,37 @@ html.dark-mode .contact-fab.fab-wiggle .fab-main-btn {
     transform: rotate(180deg);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .client-help-panel {
+        transition: opacity var(--motion-duration-fast) var(--motion-ease-out),
+            transform var(--motion-duration-ui) var(--motion-ease-out);
+    }
+
+    @starting-style {
+        .client-help-overlay:not([hidden]) .client-help-panel {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+    }
+
+    @supports selector(::details-content) and (interpolate-size: allow-keywords) {
+        .client-help-section::details-content {
+            interpolate-size: allow-keywords;
+            block-size: 0;
+            overflow: clip;
+            opacity: 0;
+            transition: block-size var(--motion-duration-ui) var(--motion-ease-out),
+                opacity var(--motion-duration-fast) var(--motion-ease-out),
+                content-visibility var(--motion-duration-ui) allow-discrete;
+        }
+
+        .client-help-section[open]::details-content {
+            block-size: auto;
+            opacity: 1;
+        }
+    }
+}
+
 .client-help-section-body {
     padding: 0 16px 14px;
     color: var(--text-secondary);

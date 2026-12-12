@@ -1075,7 +1075,7 @@ html.dark-mode .property-status-badge.badge-sold {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: transform 0.35s var(--motion-ease-out), background 0.25s ease, color 0.25s ease;
+    transition: transform var(--motion-duration-fast) ease, background-color var(--motion-duration-fast) ease, color var(--motion-duration-fast) ease;
 }
 
 .faq-item.active .faq-icon {
@@ -1089,13 +1089,13 @@ html.dark-mode .property-status-badge.badge-sold {
     grid-template-rows: 0fr;
     overflow: hidden;
     visibility: hidden;
-    transition: grid-template-rows 0.38s var(--motion-ease-out), visibility 0.38s step-end;
+    transition: grid-template-rows var(--motion-duration-ui) var(--motion-ease-out), visibility 0s var(--motion-duration-ui);
 }
 
 .faq-item.active .faq-answer {
     grid-template-rows: 1fr;
     visibility: visible;
-    transition: grid-template-rows 0.38s var(--motion-ease-out), visibility 0s;
+    transition-delay: 0s;
 }
 
 .faq-category-pill {
@@ -1123,12 +1123,11 @@ html.dark-mode .property-status-badge.badge-sold {
     overflow: hidden;
     min-height: 0;
     opacity: 0;
-    transform: translateY(-8px);
     padding: 0 24px;
     color: #4b6051;
     font-size: 15px;
     line-height: 1.68;
-    transition: padding 0.35s var(--motion-ease-out), opacity 0.28s ease, transform 0.35s var(--motion-ease-out);
+    transition: padding-block var(--motion-duration-ui) var(--motion-ease-out), opacity var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 .faq-item.active .faq-answer-inner {
@@ -1136,7 +1135,14 @@ html.dark-mode .property-status-badge.badge-sold {
     padding-bottom: 24px;
     box-shadow: inset 0 1px 0 #f1f6f2;
     opacity: 1;
-    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .faq-answer,
+    .faq-answer-inner,
+    .faq-icon {
+        transition-property: none;
+    }
 }
 
 .faq-answer-inner p {
