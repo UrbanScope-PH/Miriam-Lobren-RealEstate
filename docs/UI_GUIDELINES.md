@@ -69,6 +69,8 @@ Each form overlaps the property carousel with two rounded top corners. Its cente
 - Labels above custom dropdown triggers (`Property Type`, `Location`, `Sort By`, `Preferred Time / Slot`) must NOT activate the visually hidden native `<select>` OS popup.
 - Client inquiry notifications use the same icon in the bell menu and the pop-up. Approvals use a green check, cancellations use a red X, and other updates use an information icon. Opening the menu clears the unread highlight while preserving the status icon.
 
+The website guide and homepage FAQs share a 200 ms expand/collapse transition and a 160 ms content fade. Reduced-motion users open the guide and its sections immediately.
+
 ### Equal-Height Settings Cards (`>= 1600px`)
 - On both `/pages/admin/profile.html` and `/pages/account/profile.html`, desktop side-by-side cards stretch to identical width and height (`grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch;`), with flex-column cards/forms pushing `.card-actions` flush to the bottom. Below the breakpoint, cards stack in single-column flow without excess vertical whitespace.
 
